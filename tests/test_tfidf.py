@@ -1,0 +1,69 @@
+"""Test cho src/tfidf: format output, khía cạnh chỉ 1 lớp, save/load."""
+import pandas as pd
+
+from src.common.io import read_pred, write_pred
+from src.common.labels import ASPECTS, NONE, PRED_COLUMNS, VALID_VALUES
+from src.tfidf.model import TfidfABSA
+from src.tfidf.text import basic_normalize
+from src.tfidf.train import load_config, pred_filename
+
+TEXTS = ["Pin trâu, máy mượt", "Pin yếu quá", "Camera đẹp", "Camera mờ, giá đắt",
+         "Máy lag, pin tụt nhanh", "Giá rẻ, pin ổn"] * 4
+
+
+def _labels():
+    rows = []
+    for t in TEXTS:
+        r = {a: NONE for a in ASPECTS}  # STORAGE luôn none -> khía cạnh 1 lớp
+        if "pin" in t.lower():
+            r["BATTERY"] = "negative" if ("yếu" in t or "tụt" in t) else "positive"
+        if "camera" in t.lower():
+            r["CAMERA"] = "positive" if "đẹp" in t else "negative"
+        if "giá" in t.lower():
+            r["PRICE"] = "positive" if "rẻ" in t else "negative"
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def _cfg(**kw):
+    cfg = {"features": [{"analyzer": "word", "ngram_range": [1, 2]}],
+           "clf": "lr", "C": 1.0, "class_weight": "balanced", "normalize": "basic"}
+    cfg.update(kw)
+    return cfg
+
+
+def test_predict_format_and_write(tmp_path):
+    model = TfidfABSA(_cfg()).fit(TEXTS, _labels())
+    pred = model.predict(TEXTS)
+    assert list(pred.columns) == ASPECTS
+    assert len(pred) == len(TEXTS)
+    assert pred.isin(VALID_VALUES).all().all()
+    assert (pred["STORAGE"] == NONE).all()
+
+    pred.insert(0, "id", [f"val_{i + 1:05d}" for i in range(len(TEXTS))])
+    write_pred(pred, tmp_path / "pred.csv")
+    assert list(read_pred(tmp_path / "pred.csv").columns) == PRED_COLUMNS
+
+
+def test_svm_and_char_features():
+    cfg = _cfg(clf="svm", features=[{"analyzer": "word"},
+                                    {"analyzer": "char_wb", "ngram_range": [2, 4]}])
+    pred = TfidfABSA(cfg).fit(TEXTS, _labels()).predict(TEXTS)
+    assert pred.isin(VALID_VALUES).all().all()
+
+
+def test_save_load_same_prediction(tmp_path):
+    model = TfidfABSA(_cfg()).fit(TEXTS, _labels())
+    model.save(tmp_path / "m.joblib")
+    back = TfidfABSA.load(tmp_path / "m.joblib")
+    assert back.predict(TEXTS).equals(model.predict(TEXTS))
+
+
+def test_basic_normalize():
+    assert basic_normalize("Máy NGONNNN quá!!! 😍") == "máy ngonn quá"
+
+
+def test_default_config_and_filename():
+    assert load_config("default")["clf"] in {"lr", "svm"}
+    assert pred_filename("default", "val") == "pred_tfidf_val.csv"
+    assert pred_filename("char", "val") == "pred_tfidf_char_val.csv"

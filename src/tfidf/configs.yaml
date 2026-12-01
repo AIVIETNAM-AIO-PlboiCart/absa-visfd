@@ -1,0 +1,14 @@
+# Các cấu hình TF-IDF. Mỗi khóa cấp 1 là tên cấu hình (dùng trong tên file pred).
+# features: list khối TfidfVectorizer, ghép ngang với nhau (vd. word + char).
+# normalize: none (text gốc) | basic (src/tfidf/text.py::basic_normalize)
+# clf: lr | svm ; class_weight: null | balanced
+
+default:
+  normalize: none
+  features:
+    - analyzer: word
+      ngram_range: [1, 2]
+      min_df: 2
+  clf: lr
+  C: 1.0
+  class_weight: balanced
