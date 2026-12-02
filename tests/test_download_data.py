@@ -65,6 +65,29 @@ def test_unknown_sentiment_raises():
         parse_label("{SCREEN#Great};")
 
 
+@needs_impl
+@pytest.mark.parametrize("label", [
+    "abc {SCREEN#Positive}; trailing",      # chữ rác quanh tag
+    "{SCREEN#Positive",                     # thiếu }
+    "{SCREEN#Positive}",                    # thiếu ;
+    "{SCREEN#Positive};{CAMERA#Negative",   # tag cuối bị cắt cụt
+    "{SCREEN#Positive}{CAMERA#Negative};",  # thiếu ; giữa hai tag
+    "garbage",
+    "",
+    "   ",
+])
+def test_malformed_label_raises(label):
+    with pytest.raises(ValueError):
+        parse_label(label)
+
+
+@needs_impl
+def test_whitespace_between_tags_allowed():
+    labels, has_others = parse_label(" {SCREEN#Positive}; {OTHERS};\n")
+    assert labels["SCREEN"] == "positive"
+    assert has_others is True
+
+
 # ---- Fallback Hugging Face (không gọi mạng) ----
 
 def _fake_hf_frame():

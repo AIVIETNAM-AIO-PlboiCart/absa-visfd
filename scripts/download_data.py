@@ -35,6 +35,9 @@ EXPECTED_ROWS = {"train": 7786, "dev": 1112, "test": 2224}
 SPLIT_RENAME = {"train": "train", "dev": "val", "test": "test"}
 
 TAG_RE = re.compile(r"\{([^{}]*)\}")
+# Cả chuỗi nhãn phải là một hoặc nhiều "{...};" (cho phép khoảng trắng xen giữa).
+# Dùng fullmatch: chữ rác, thiếu ngoặc, thiếu ";" hay chuỗi rỗng đều bị từ chối.
+LABEL_RE = re.compile(r"\s*(?:\{[^{}]*\}\s*;\s*)+")
 
 RAW_URL = "https://github.com/LuongPhan/UIT-ViSFD/raw/main/UIT-ViSFD.zip"
 RAW_FILES = {"train": "Train.csv", "dev": "Dev.csv", "test": "Test.csv"}
@@ -68,11 +71,15 @@ def parse_label(label: str) -> tuple[dict[str, str], bool]:
       - Positive/Negative/Neutral -> chữ thường; khía cạnh không xuất hiện -> "none".
       - {OTHERS} bị bỏ, chỉ bật cờ has_others = True.
       - Khía cạnh hoặc cảm xúc lạ -> raise ValueError (KHÔNG bỏ qua âm thầm).
+      - Cả chuỗi phải đúng dạng "{...};{...};" -> chữ rác, thiếu ngoặc, thiếu ";",
+        chuỗi rỗng đều raise ValueError (không để nhãn lỗi thành toàn "none").
       - Một khía cạnh có 2 cảm xúc khác nhau: CHƯA CHỐT -> tạm thời raise ValueError
         để đếm số trường hợp; Leader chốt quy tắc sau khi có số liệu.
     """
     if not isinstance(label, str):
         raise ValueError(f"label không phải là chuỗi: {label!r}")
+    if not LABEL_RE.fullmatch(label):
+        raise ValueError(f"Nhãn sai định dạng (phải là dãy '{{...}};'): {label!r}")
 
     result = {aspect: NONE for aspect in ASPECTS}
     has_others = False
