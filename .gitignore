@@ -39,6 +39,7 @@ env/
 
 # ---- Notebook / IDE / OS ----
 .ipynb_checkpoints/
+anaconda_projects/
 .vscode/
 .idea/
 .DS_Store

@@ -41,6 +41,8 @@ LABEL_RE = re.compile(r"\s*(?:\{[^{}]*\}\s*;\s*)+")
 
 RAW_URL = "https://github.com/LuongPhan/UIT-ViSFD/raw/main/UIT-ViSFD.zip"
 RAW_FILES = {"train": "Train.csv", "dev": "Dev.csv", "test": "Test.csv"}
+# Các cột convert_split đọc từ file raw (file gốc còn có index, date_time: không bắt buộc).
+RAW_COLUMNS = ["comment", "n_star", "label"]
 
 # Dự phòng: bản gộp 3 split, ghim theo commit để ai tải cũng ra cùng file.
 # Đã đối chiếu: comment/n_star/date_time/label và thứ tự dòng trùng 100% với bản GitHub.
@@ -203,6 +205,12 @@ def download_raw(raw_dir: Path) -> None:
 
 def load_raw(raw_dir: Path, split: str) -> pd.DataFrame:
     df = pd.read_csv(raw_dir / RAW_FILES[split])
+    # Kiểm tra cột trước: thiếu cột thì convert_split sẽ lỗi khó hiểu (AttributeError).
+    missing = [c for c in RAW_COLUMNS if c not in df.columns]
+    if missing:
+        raise SystemExit(
+            f"{RAW_FILES[split]}: thiếu cột {missing}. Có: {list(df.columns)}"
+        )
     if len(df) != EXPECTED_ROWS[split]:
         raise SystemExit(f"{split}: chỉ có {len(df)} dòng, phải có {EXPECTED_ROWS[split]}!")
     return df

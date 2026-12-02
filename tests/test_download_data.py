@@ -122,6 +122,22 @@ def test_all_rows_conflict_keeps_columns(capsys):
     assert "SCREEN" in capsys.readouterr().out
 
 
+def test_load_raw_missing_column_exits(tmp_path):
+    # Cột "label" bị đổi tên -> dừng với thông báo nêu rõ cột thiếu.
+    pd.DataFrame({"comment": ["a"], "n_star": [5], "nhan": ["{SCREEN#Positive};"]}) \
+        .to_csv(tmp_path / "Dev.csv", index=False)
+    with pytest.raises(SystemExit, match="thiếu cột \\['label'\\]"):
+        dl.load_raw(tmp_path, "dev")
+
+
+def test_load_raw_checks_columns_before_row_count(tmp_path):
+    # Đủ cột nhưng sai số dòng -> báo lỗi số dòng, không phải lỗi cột.
+    pd.DataFrame({"comment": ["a"], "n_star": [5], "label": ["{SCREEN#Positive};"]}) \
+        .to_csv(tmp_path / "Dev.csv", index=False)
+    with pytest.raises(SystemExit, match="dòng"):
+        dl.load_raw(tmp_path, "dev")
+
+
 # ---- Fallback Hugging Face (không gọi mạng) ----
 
 def _fake_hf_frame():
