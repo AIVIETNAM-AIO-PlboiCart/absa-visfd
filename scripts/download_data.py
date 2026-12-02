@@ -237,10 +237,12 @@ def convert_split(df: pd.DataFrame, split: str):
 
 def print_stats(split: str, gold: pd.DataFrame, conflict_ids: list) -> None:
     print(f"\n=== {SPLIT_RENAME[split]} ({len(gold)} dòng) ===")
-    print("Số nhãn mỗi khía cạnh (positive / negative / neutral):")
+    # Tiêu đề và số liệu cùng sinh từ SENTIMENTS: không gõ tay tên nhãn, luôn cùng thứ tự.
+    print(f"Số nhãn mỗi khía cạnh ({' / '.join(SENTIMENTS)}):")
     for a in ASPECTS:
         c = gold[a].value_counts()
-        print(f"  {a:12s} {c.get('positve', 0):5d} / {c.get('negative', 0):5d} / {c.get('neutral', 0):5d}")
+        counts = " / ".join(f"{c.get(s, 0):5d}" for s in SENTIMENTS)
+        print(f"  {a:12s} {counts}")
     only_others = int(((gold["has_others"] == 1) & (gold[ASPECTS] == NONE).all(axis=1)).sum())
     print(f"Bình luận chỉ có OTHERS: {only_others}")
     print(f"Khía cạnh có 2 cảm xúc khác nhau: {len(conflict_ids)} {conflict_ids[:5]}")

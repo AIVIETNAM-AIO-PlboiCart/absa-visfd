@@ -10,7 +10,7 @@ import pytest
 
 import scripts.download_data as dl
 from scripts.download_data import make_id, parse_label
-from src.common.labels import ASPECTS, NONE
+from src.common.labels import ASPECTS, NONE, SENTIMENTS
 
 
 def _implemented():
@@ -86,6 +86,23 @@ def test_whitespace_between_tags_allowed():
     labels, has_others = parse_label(" {SCREEN#Positive}; {OTHERS};\n")
     assert labels["SCREEN"] == "positive"
     assert has_others is True
+
+
+def test_print_stats_counts_every_sentiment(capsys):
+    # Mỗi cảm xúc trong SENTIMENTS phải được đếm đúng (bắt lỗi kiểu gõ sai 'positve').
+    rows = []
+    for i, s in enumerate(["positive", "positive", "negative", "neutral"], start=1):
+        rec = {"id": make_id("train", i), "has_others": 0, **{a: NONE for a in ASPECTS}}
+        rec["BATTERY"] = s
+        rows.append(rec)
+    dl.print_stats("train", pd.DataFrame(rows), [])
+
+    out = capsys.readouterr().out
+    assert f"({' / '.join(SENTIMENTS)})" in out
+    battery = next(line for line in out.splitlines() if line.strip().startswith("BATTERY"))
+    assert battery.split()[1:] == ["2", "/", "1", "/", "1"]
+    screen = next(line for line in out.splitlines() if line.strip().startswith("SCREEN"))
+    assert screen.split()[1:] == ["0", "/", "0", "/", "0"]
 
 
 # ---- Fallback Hugging Face (không gọi mạng) ----
