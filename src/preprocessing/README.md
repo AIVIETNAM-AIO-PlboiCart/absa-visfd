@@ -36,16 +36,17 @@ Mỗi file = **mọi cột của file gold** (`id, text, n_star, has_others`, 10
 
 Các file này **không commit** (`data/processed/` nằm trong `.gitignore`): mỗi người tự chạy lệnh trên. Sửa luật tiền xử lý xong thì chạy lại.
 
-Đọc file (chỉ dùng cột `text_norm` làm đầu vào cho model):
+Đọc file bằng `read_preprocessed` (**không dùng `pd.read_csv` trơn**; chỉ dùng cột `text_norm` làm đầu vào cho model):
 
 ```python
-import pandas as pd
 from src.common.config import get_path
+from src.preprocessing import read_preprocessed
 
-train = pd.read_csv(get_path("processed_dir") / "preprocessed" / "preprocessed_train.csv",
-                    dtype=str, keep_default_na=False)   # giữ "none" là chuỗi, không thành NaN
+train = read_preprocessed(get_path("processed_dir") / "preprocessed" / "preprocessed_train.csv")
 X_train = train["text_norm"]
 ```
+
+`read_preprocessed` làm giống `read_gold` (kiểm tra cột, id trùng, nhãn hợp lệ, giữ `none` là chuỗi). Không dùng được `read_gold` cho file này vì nó có thêm cột `text_norm` nên `read_gold` báo lỗi sai cột.
 
 ### Cách 2: import hàm trong code
 
@@ -72,6 +73,7 @@ Notebook: nhớ chạy ô import đầu tiên trong `notebooks/README.md` để 
 | `preprocess_text(text, segment=False)` | 1 chuỗi → 1 chuỗi. **Điểm vào chính.** `segment=True` để tách từ (chưa có, xem dưới) | Mọi người, đặc biệt API/demo |
 | `preprocess_dataframe(df, text_col="text")` | DataFrame → bản sao + cột `text_norm` | B, C, A |
 | `normalize_text(text, teencode_map=None, collapse_repeats=True)` | 1 chuỗi → 1 chuỗi; có tùy chọn để thử cấu hình | B khi so sánh có/không tiền xử lý |
+| `read_preprocessed(path)` | Đọc `preprocessed_*.csv` có kiểm tra format (như `read_gold`, nhưng có cột `text_norm`) | B, C, D |
 | `write_preprocessed_splits(gold_dir, out_dir)` | Sinh các file `preprocessed_*.csv` (cách 1 gọi hàm này) | Hiếm khi gọi trực tiếp |
 | `segment_text(text)` | Tách từ. **Chưa viết**: hiện báo `NotImplementedError` | C (PhoBERT) |
 
@@ -115,8 +117,6 @@ Chỉ sửa một **danh sách chọn tay**, theo 3 điều kiện (phải đủ
 Đã sửa: `bin` → `pin` (114 ca), `sài` → `xài` (820 ca, trừ "sài gòn"), `xạc` → `sạc`, `rùi` → `rồi`, `nhưg` → `nhưng`, `wá` → `quá`, `androi` → `android`, `blutooth` → `bluetooth`, `9trieu` → `9 triệu`.
 
 **Không làm:**
-- Sửa tự động bằng khoảng cách chỉnh sửa: thử trên train ra 617 ứng viên, hầu hết là từ đúng (`mất` → `rất`, `tin` → `pin`, `mau` → `mua`).
 - Khôi phục dấu: chỉ 3/7.786 bình luận không có dấu.
+- Bỏ dấu, thêm dấu cho văn bản thiếu dấu, bỏ emoji, bỏ dấu câu, bỏ từ dừng.
 - Sửa lỗi gõ ngẫu nhiên chỉ xuất hiện dưới 8 lần (đuôi dài, khoảng 0,8% số token): để model tự chịu.
-
-**Không** làm: bỏ dấu, thêm dấu cho văn bản thiếu dấu, bỏ emoji, bỏ dấu câu, bỏ từ dừng.

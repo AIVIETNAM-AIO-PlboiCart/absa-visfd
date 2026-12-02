@@ -13,8 +13,10 @@ from src.preprocessing import (
     preprocess_dataframe,
     preprocess_text,
     segment_text,
+    read_preprocessed,
     write_preprocessed_splits,
 )
+from src.common.io import FormatError
 
 CASES = [
     # --- cơ bản: chữ thường, khoảng trắng, NFC, zero-width ---
@@ -179,3 +181,36 @@ def test_write_preprocessed_splits(tmp_path):
     assert out.loc[0, "text"] == "Pin bt, ko thích"                 # văn bản gốc giữ nguyên
     assert out.loc[0, "text_norm"] == "pin bình thường, không thích"
     assert (gold_dir / "gold_train.csv").read_bytes() == gold_before  # gold không bị sửa
+
+
+def _write_one_split(tmp_path):
+    gold_dir, out_dir = tmp_path / "processed", tmp_path / "processed" / "preprocessed"
+    row = {"id": "val_00001", "text": "Pin bt", "n_star": "3", "has_others": "0",
+           **{a: NONE for a in ASPECTS}}
+    write_gold(pd.DataFrame([row], columns=GOLD_COLUMNS), gold_dir / "gold_val.csv")
+    return write_preprocessed_splits(gold_dir, out_dir, splits=("val",))[0]
+
+
+def test_read_preprocessed_roundtrip_keeps_none_as_string(tmp_path):
+    out = read_preprocessed(_write_one_split(tmp_path))
+    assert list(out.columns) == GOLD_COLUMNS + ["text_norm"]
+    assert out.loc[0, "text_norm"] == "pin bình thường"
+    assert out.loc[0, "SCREEN"] == NONE          # "none" không bị đổi thành NaN
+
+
+def test_read_preprocessed_rejects_missing_text_norm(tmp_path):
+    path = _write_one_split(tmp_path)
+    pd.read_csv(path, dtype=str, keep_default_na=False).drop(columns="text_norm").to_csv(
+        path, index=False
+    )
+    with pytest.raises(FormatError):
+        read_preprocessed(path)
+
+
+def test_read_preprocessed_rejects_bad_label(tmp_path):
+    path = _write_one_split(tmp_path)
+    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    df.loc[0, "CAMERA"] = "tốt"
+    df.to_csv(path, index=False)
+    with pytest.raises(FormatError):
+        read_preprocessed(path)

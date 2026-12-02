@@ -14,9 +14,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.common.io import read_gold
+from src.common.io import check_columns, check_values, read_gold
+from src.common.labels import GOLD_COLUMNS
 
 SPLITS = ("train", "val", "test")
+PREPROCESSED_COLUMNS = GOLD_COLUMNS + ["text_norm"]
 
 
 # Từ điển teencode xây từ tập train (gold_train.csv): mỗi từ đều đã xem ngữ cảnh trong dữ liệu;
@@ -285,3 +287,15 @@ def write_preprocessed_splits(
         )
         written.append(out_path)
     return written
+
+def read_preprocessed(path: str | Path) -> pd.DataFrame:
+    """Đọc file preprocessed_<split>.csv, kiểm tra format như read_gold (cột gold + text_norm).
+
+    Dùng hàm này thay cho pd.read_csv trơn: đọc mọi cột dạng chuỗi, giữ "none" nguyên là chuỗi
+    (không thành NaN), báo lỗi nếu sai cột, id trùng hoặc nhãn ngoài tập hợp lệ.
+    (read_gold không dùng được ở đây vì file này có thêm cột text_norm.)
+    """
+    df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
+    check_columns(df, PREPROCESSED_COLUMNS, path)
+    check_values(df, path)
+    return df
