@@ -10,6 +10,7 @@ import pytest
 
 import scripts.download_data as dl
 from scripts.download_data import make_id, parse_label
+from src.common.io import read_gold, write_gold
 from src.common.labels import ASPECTS, GOLD_COLUMNS, NONE, SENTIMENTS
 
 
@@ -120,6 +121,59 @@ def test_all_rows_conflict_keeps_columns(capsys):
 
     dl.print_stats("dev", gold, conflict_ids)
     assert "SCREEN" in capsys.readouterr().out
+
+
+# ---- convert_split ----
+
+def _raw(*rows):
+    "rows: (comment, n_star, label)"
+    return pd.DataFrame(rows, columns=["comment", "n_star", "label"])
+
+
+@needs_impl
+def test_convert_split_full_row(tmp_path):
+    text = "  Pin trâu 😍, màn hình đẹp!!\nnhưng camera hơi tệ  "   # khoảng trắng, emoji, xuống dòng
+    raw = _raw(
+        (text, 4, "{BATTERY#Positive};{SCREEN#Positive};{CAMERA#Negative};{OTHERS};"),
+        ("Bình thường", 3, "{GENERAL#Neutral};"),
+    )
+    gold, conflict_ids = dl.convert_split(raw, "dev")
+
+    assert conflict_ids == []
+    assert list(gold.columns) == GOLD_COLUMNS
+    row = gold.iloc[0]
+    assert row["id"] == "val_00001"                 # dev -> val, đếm từ 1
+    assert row["text"] == text                      # giữ nguyên văn, không tiền xử lý
+    assert row["n_star"] == 4
+    assert row["has_others"] == 1
+    assert (row["BATTERY"], row["SCREEN"], row["CAMERA"]) == ("positive", "positive", "negative")
+    assert all(row[a] == NONE for a in ASPECTS if a not in {"BATTERY", "SCREEN", "CAMERA"})
+    assert gold.iloc[1]["has_others"] == 0
+
+    # Đi qua được write_gold/read_gold và text không đổi sau khi ghi ra CSV.
+    path = tmp_path / "gold_val.csv"
+    write_gold(gold, path)
+    back = read_gold(path)
+    assert back["text"].tolist() == gold["text"].tolist()
+    assert back["id"].tolist() == ["val_00001", "val_00002"]
+
+
+@needs_impl
+def test_convert_split_preserves_rows_and_ids():
+    # Dòng 2 conflict bị bỏ: không mất dòng nào ngoài conflict, id giữ số dòng gốc (nhảy cóc).
+    raw = _raw(
+        ("a", 5, "{SCREEN#Positive};"),
+        ("b", 1, "{SCREEN#Positive};{SCREEN#Negative};"),
+        ("c", 3, "{OTHERS};"),
+    )
+    gold, conflict_ids = dl.convert_split(raw, "train")
+
+    assert len(gold) + len(conflict_ids) == len(raw)
+    assert gold["id"].tolist() == ["train_00001", "train_00003"]   # KHÔNG đánh lại thành 00002
+    assert conflict_ids == ["train_00002"]
+    # id trỏ đúng dòng gốc: số trong id = vị trí dòng trong file raw (đếm từ 1).
+    for _, r in gold.iterrows():
+        assert r["text"] == raw.iloc[int(r["id"].split("_")[1]) - 1]["comment"]
 
 
 def test_load_raw_missing_column_exits(tmp_path):
