@@ -91,7 +91,7 @@ def parse_label(label: str) -> tuple[dict[str, str], bool]:
 
         if "#" not in tag:
             raise ValueError(f"Tag sai dạng (thiếu #): {tag!r}")
-        
+
         aspect, sentiment = tag.split("#", 1)
         sentiment = sentiment.lower()
 
@@ -103,7 +103,7 @@ def parse_label(label: str) -> tuple[dict[str, str], bool]:
             raise ConflictError(f"{aspect} có 2 cảm xúc: {result[aspect]} và {sentiment}")
 
         result[aspect] = sentiment
-    
+
     return (result, has_others)
 
 
@@ -210,7 +210,7 @@ def load_raw(raw_dir: Path, split: str) -> pd.DataFrame:
 
 def convert_split(df: pd.DataFrame, split: str):
     out_split = SPLIT_RENAME[split]
-    
+
     rows = []
     conflict_ids = []
 
@@ -249,7 +249,7 @@ def print_stats(split: str, gold: pd.DataFrame, conflict_ids: list) -> None:
 
 
 def main() -> None:
-    setup_console()        
+    setup_console()
     raw_dir = get_path("raw_dir")
     processed_dir = get_path("processed_dir")
 
