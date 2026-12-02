@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.common.config import get_path  # noqa: E402,F401
 from src.common.console import setup_console  # noqa: E402
 from src.common.io import write_gold  # noqa: E402,F401
-from src.common.labels import ASPECTS, NONE, SENTIMENTS  # noqa: E402,F401
+from src.common.labels import ASPECTS, GOLD_COLUMNS, NONE, SENTIMENTS  # noqa: E402,F401
 
 EXPECTED_ROWS = {"train": 7786, "dev": 1112, "test": 2224}
 SPLIT_RENAME = {"train": "train", "dev": "val", "test": "test"}
@@ -232,7 +232,9 @@ def convert_split(df: pd.DataFrame, split: str):
             rec[a] = aspects[a]
         rows.append(rec)
 
-    return pd.DataFrame(rows), conflict_ids
+    # Khai báo sẵn cột: nếu mọi dòng đều conflict (rows rỗng) vẫn có đủ cột,
+    # tránh KeyError ở print_stats trước khi main() kịp báo lỗi xung đột.
+    return pd.DataFrame(rows, columns=GOLD_COLUMNS), conflict_ids
 
 
 def print_stats(split: str, gold: pd.DataFrame, conflict_ids: list) -> None:

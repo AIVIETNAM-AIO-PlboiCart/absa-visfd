@@ -10,7 +10,7 @@ import pytest
 
 import scripts.download_data as dl
 from scripts.download_data import make_id, parse_label
-from src.common.labels import ASPECTS, NONE, SENTIMENTS
+from src.common.labels import ASPECTS, GOLD_COLUMNS, NONE, SENTIMENTS
 
 
 def _implemented():
@@ -103,6 +103,23 @@ def test_print_stats_counts_every_sentiment(capsys):
     assert battery.split()[1:] == ["2", "/", "1", "/", "1"]
     screen = next(line for line in out.splitlines() if line.strip().startswith("SCREEN"))
     assert screen.split()[1:] == ["0", "/", "0", "/", "0"]
+
+
+@needs_impl
+def test_all_rows_conflict_keeps_columns(capsys):
+    # Mọi dòng đều conflict -> gold rỗng nhưng vẫn đủ cột, print_stats không crash.
+    raw = pd.DataFrame({
+        "comment": ["a", "b"],
+        "n_star": [5, 1],
+        "label": ["{SCREEN#Positive};{SCREEN#Negative};"] * 2,
+    })
+    gold, conflict_ids = dl.convert_split(raw, "dev")
+    assert len(gold) == 0
+    assert list(gold.columns) == GOLD_COLUMNS
+    assert conflict_ids == ["val_00001", "val_00002"]
+
+    dl.print_stats("dev", gold, conflict_ids)
+    assert "SCREEN" in capsys.readouterr().out
 
 
 # ---- Fallback Hugging Face (không gọi mạng) ----
