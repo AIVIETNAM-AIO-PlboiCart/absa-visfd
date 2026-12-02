@@ -2,8 +2,13 @@
 
 A có thể thêm test, nhưng KHÔNG sửa test có sẵn mà chưa hỏi Leader (đây là đặc tả format).
 """
+import urllib.error
+from pathlib import Path
+
+import pandas as pd
 import pytest
 
+import scripts.download_data as dl
 from scripts.download_data import make_id, parse_label
 from src.common.labels import ASPECTS, NONE
 
@@ -58,3 +63,80 @@ def test_unknown_aspect_raises():
 def test_unknown_sentiment_raises():
     with pytest.raises(ValueError):
         parse_label("{SCREEN#Great};")
+
+
+# ---- Fallback Hugging Face (không gọi mạng) ----
+
+def _fake_hf_frame():
+    # Dòng xếp lộn xộn; index đánh liên tục qua các split như bản HF thật.
+    return pd.DataFrame({
+        "dataset": ["UIT-ViSFD"] * 6,
+        "type":    ["dev", "train", "test", "train", "dev", "test"],
+        "index":   [3, 1, 5, 0, 2, 4],
+        "comment": ["d1", "t1", "s1", "t0", "d0", "s0"],
+        "n_star":  [5, 4, 3, 2, 1, 5],
+        "date_time": ["x"] * 6,
+        "label":   ["{OTHERS};"] * 6,
+    })
+
+
+def test_split_hf_frame():
+    parts = dl.split_hf_frame(_fake_hf_frame())
+    assert set(parts) == {"train", "dev", "test"}
+    assert parts["train"]["comment"].tolist() == ["t0", "t1"]
+    assert parts["dev"]["comment"].tolist() == ["d0", "d1"]
+    assert parts["test"]["comment"].tolist() == ["s0", "s1"]
+    for part in parts.values():
+        assert list(part.columns) == ["index", "comment", "n_star", "date_time", "label"]
+        assert part["index"].tolist() == [0, 1]   # đánh lại từ 0 như file GitHub
+
+
+def test_split_hf_frame_unknown_type_raises():
+    df = _fake_hf_frame()
+    df.loc[0, "type"] = "validation"
+    with pytest.raises(dl.DownloadError):
+        dl.split_hf_frame(df)
+
+
+def _github_fails(raw_dir):
+    raise dl.DownloadError("giả lập GitHub lỗi")
+
+
+def test_fallback_when_github_fails(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(dl, "fetch_github", _github_fails)
+    monkeypatch.setattr(dl, "fetch_hf", lambda raw_dir: calls.append(raw_dir))
+    dl.download_raw(tmp_path)
+    assert calls == [tmp_path]
+
+
+def test_no_fallback_when_github_ok(tmp_path, monkeypatch):
+    monkeypatch.setattr(dl, "fetch_github", lambda raw_dir: None)
+    monkeypatch.setattr(dl, "fetch_hf", lambda raw_dir: pytest.fail("không được gọi HF"))
+    dl.download_raw(tmp_path)
+
+
+def test_both_sources_fail(tmp_path, monkeypatch):
+    monkeypatch.setattr(dl, "fetch_github", _github_fails)
+    monkeypatch.setattr(dl, "fetch_hf", _github_fails)
+    with pytest.raises(SystemExit):
+        dl.download_raw(tmp_path)
+
+
+def test_github_network_error_becomes_download_error(monkeypatch):
+    # Lỗi mạng thật (URLError là OSError) phải thành DownloadError để fallback bắt được.
+    def boom(*args, **kwargs):
+        raise urllib.error.URLError("mạng lỗi")
+    monkeypatch.setattr(dl.urllib.request, "urlopen", boom)
+    with pytest.raises(dl.DownloadError):
+        dl.fetch_github(Path("unused"))
+
+
+def test_fetch_hf_writes_raw_files(tmp_path, monkeypatch):
+    data = _fake_hf_frame().to_csv(index=False).encode("utf-8")
+    monkeypatch.setattr(dl, "_http_get", lambda url: data)
+    dl.fetch_hf(tmp_path)
+    for name in dl.RAW_FILES.values():
+        assert (tmp_path / name).exists()
+    dev = pd.read_csv(tmp_path / "Dev.csv")
+    assert dev["comment"].tolist() == ["d0", "d1"]

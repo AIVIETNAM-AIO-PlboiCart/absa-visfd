@@ -39,6 +39,11 @@ TAG_RE = re.compile(r"\{([^{}]*)\}")
 RAW_URL = "https://github.com/LuongPhan/UIT-ViSFD/raw/main/UIT-ViSFD.zip"
 RAW_FILES = {"train": "Train.csv", "dev": "Dev.csv", "test": "Test.csv"}
 
+# Dự phòng: bản gộp 3 split, ghim theo commit để ai tải cũng ra cùng file.
+# Đã đối chiếu: comment/n_star/date_time/label và thứ tự dòng trùng 100% với bản GitHub.
+HF_REVISION = "7923cbb5dd0ae95d8016828accceb70e4a22daa5"
+HF_URL = f"https://huggingface.co/datasets/visolex/ViSFD/resolve/{HF_REVISION}/ViSFD.csv"
+
 
 def make_id(split: str, row_number: int) -> str:
     """row_number: thứ tự dòng trong file gốc, ĐẾM TỪ 1 (dòng dữ liệu đầu tiên = 1).
@@ -95,26 +100,98 @@ def parse_label(label: str) -> tuple[dict[str, str], bool]:
     return (result, has_others)
 
 
+class DownloadError(RuntimeError):
+    "Không lấy được dữ liệu từ một nguồn (lỗi mạng, file hỏng, thiếu file)."
+
+
+def _http_get(url: str) -> bytes:
+    print(f"Đang tải {url} ...")
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            return response.read()
+    except OSError as e:
+        raise DownloadError(f"không tải được {url} ({e})") from e
+
+
+def fetch_github(raw_dir: Path) -> None:
+    """Nguồn chính: zip gốc trên GitHub, giải nén Train/Dev/Test.csv vào raw_dir."""
+    data = _http_get(RAW_URL)
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            files = {}
+            for name in RAW_FILES.values():
+                member = next((m for m in zf.namelist() if Path(m).name == name), None)
+                if member is None:
+                    raise DownloadError(f"không thấy {name} trong file zip")
+                files[name] = zf.read(member)
+    except zipfile.BadZipFile as e:
+        raise DownloadError(f"file zip hỏng ({e})") from e
+
+    # Chỉ ghi khi đã đọc đủ 3 file, tránh để raw_dir thiếu file.
+    for name, content in files.items():
+        (raw_dir / name).write_bytes(content)
+    print(f"Đã giải nén {len(files)} file vào {raw_dir}")
+
+
+def split_hf_frame(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Tách file ViSFD.csv (gộp 3 split) thành {"train", "dev", "test"} giống file gốc.
+
+    - Lọc theo cột `type`, sắp theo `index` để giữ thứ tự dòng (id phụ thuộc thứ tự này).
+    - Bỏ cột `dataset`, `type`; đánh lại `index` từ 0 trong mỗi split như file GitHub
+      (bản HF đánh số liên tục: dev bắt đầu từ 7786, test từ 8898).
+    """
+    unknown = set(df["type"]) - set(RAW_FILES)
+    if unknown:
+        raise DownloadError(f"cột type có giá trị lạ: {sorted(unknown)}")
+    if df["index"].duplicated().any():
+        raise DownloadError("cột index bị trùng")
+
+    out = {}
+    for split in RAW_FILES:
+        part = df[df["type"] == split].sort_values("index", kind="stable")
+        part = part.drop(columns=["dataset", "type"]).reset_index(drop=True)
+        part["index"] = range(len(part))
+        out[split] = part
+    return out
+
+
+def fetch_hf(raw_dir: Path) -> None:
+    """Nguồn dự phòng: bản gộp `visolex/ViSFD` trên Hugging Face (ghim theo commit)."""
+    data = _http_get(HF_URL)
+    try:
+        df = pd.read_csv(io.BytesIO(data))
+    except (ValueError, pd.errors.ParserError) as e:
+        raise DownloadError(f"không đọc được ViSFD.csv ({e})") from e
+    missing = {"dataset", "type", "index", "comment", "n_star", "label"} - set(df.columns)
+    if missing:
+        raise DownloadError(f"ViSFD.csv thiếu cột {sorted(missing)}")
+
+    parts = split_hf_frame(df)
+    for split, part in parts.items():
+        part.to_csv(raw_dir / RAW_FILES[split], index=False, encoding="utf-8")
+    print(f"Đã tách {len(parts)} split từ bản Hugging Face vào {raw_dir}")
+
+
 def download_raw(raw_dir: Path) -> None:
     raw_dir.mkdir(parents=True, exist_ok=True)
 
     if all((raw_dir / name).exists() for name in RAW_FILES.values()):
         return
 
-    print(f"Đang tải {RAW_URL} ...")
     try:
-        with urllib.request.urlopen(RAW_URL, timeout=60) as response:
-            data = response.read()
-    except OSError as e:
-        raise SystemExit(f"Không tải được dữ liệu ({e}). Kiểm tra kết nối mạng.")
+        fetch_github(raw_dir)
+        return
+    except DownloadError as e:
+        print(f"Nguồn GitHub lỗi: {e}. Chuyển sang bản Hugging Face (visolex/ViSFD).")
+        github_error = e
 
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        for name in RAW_FILES.values():
-            member = next((m for m in zf.namelist() if Path(m).name == name), None)
-            if member is None:
-                raise SystemExit(f"Không thấy {name} trong file zip.")
-            (raw_dir / name).write_bytes(zf.read(member))
-    print(f"Đã giải nén {len(RAW_FILES)} file vào {raw_dir}")
+    try:
+        fetch_hf(raw_dir)
+    except DownloadError as e:
+        raise SystemExit(
+            f"Không tải được dữ liệu từ cả 2 nguồn.\n  GitHub: {github_error}\n  Hugging Face: {e}\n"
+            "Kiểm tra kết nối mạng."
+        )
 
 
 def load_raw(raw_dir: Path, split: str) -> pd.DataFrame:
