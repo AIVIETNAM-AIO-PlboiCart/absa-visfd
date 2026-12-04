@@ -64,6 +64,23 @@ test_00001,none,negative,none,positive,positive,none,none,negative,none,none
 |---|---|---|---|---|
 | 1 | Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận | A đếm số trường hợp (in ra khi chạy `download_data.py`) | Leader | Chờ số liệu |
 | 2 | Bộ tách từ cho PhoBERT (`py_vncorenlp`/VnCoreNLP hay `underthesea`) | A và C cùng thử | A + C, báo Leader | Chờ A và C |
-| 3 | Quy tắc chuẩn hóa teencode và dấu | A | A, báo C | Chờ A |
+| 3 | Quy tắc chuẩn hóa teencode và dấu | A | A, báo C | ✅ Đã chốt, xem mục 7 |
 
 Khi chốt xong: sửa bảng này, ghi quy tắc vào mục tương ứng, rồi cập nhật `requirements.txt` nếu có thêm thư viện.
+
+## 7. Tiền xử lý văn bản (quyết định #3, đã chốt)
+
+Code: `src/preprocessing/` (chủ thư mục: A). Chi tiết từng luật: [`src/preprocessing/README.md`](../src/preprocessing/README.md).
+
+- **Một điểm vào duy nhất:** `preprocess_text(text)`. Lúc train và lúc suy luận (API, demo) phải gọi cùng hàm này.
+- **Không sửa file gold.** `python -m src.preprocessing` đọc `gold_{train,val,test}.csv` và ghi
+  `data/processed/preprocessed/preprocessed_{train,val,test}.csv` (không commit) = mọi cột của gold + cột `text_norm`.
+  Đọc bằng `src.preprocessing.read_preprocessed` (kiểm tra format như `read_gold`).
+- **Các bước chuẩn hóa:**
+  1. Unicode NFC, bỏ ký tự vô hình, chữ thường.
+  2. Dấu thanh ở âm tiết mở `oa`, `oe`, `uy` thống nhất về kiểu "hòa": `hoà` → `hòa`, `khoẻ` → `khỏe`.
+  3. Rút gọn chữ kéo dài và dấu câu lặp (`đẹppp` → `đẹp`, `!!!` → `!`). Token có chữ số giữ nguyên.
+  4. Teencode và viết tắt theo từ điển `DEFAULT_TEENCODE_MAP`, kèm luật theo ngữ cảnh cho từ nhiều nghĩa (`bt`, `kh`, `ch`, `m`, `t`, `h`, `v`...).
+     Từ điển chỉ xây từ tập **train**; lỗi chính tả chỉ sửa khi xuất hiện ≥ 8 lần trong train và chỉ có một nghĩa.
+- **Không làm:** khôi phục dấu (chỉ 3/7.786 bình luận train không có dấu), bỏ emoji, bỏ dấu câu, bỏ từ dừng.
+- **Tách từ:** chưa có, chờ quyết định #2. `preprocess_text(text, segment=True)` hiện báo `NotImplementedError`.

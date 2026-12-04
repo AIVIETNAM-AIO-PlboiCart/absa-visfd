@@ -25,16 +25,21 @@ So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 | Cấu trúc repo, quy ước format, `src/common/` | ✅ Xong | Leader |
 | `evaluate.py` + test | ✅ Xong | Leader |
 | `scripts/make_llm_subset.py` | ✅ Xong, chạy khi đã có gold | Leader |
-| **`scripts/download_data.py` → `gold_*.csv`** | ⏳ **Đang làm, ưu tiên số 1** | **A** |
-| EDA, tiền xử lý, rule-based | Chờ dữ liệu | A |
-| TF-IDF, PhoBERT, LLM | Chờ dữ liệu | B, C, D |
+| `scripts/download_data.py` → `gold_*.csv` | ✅ Xong | A |
+| EDA (`notebooks/01_eda.ipynb`) | ✅ Xong | A |
+| Tiền xử lý: chuẩn hóa (`src/preprocessing/`) | ✅ Xong ([`format_spec.md`](docs/format_spec.md) mục 7) | A |
+| Tiền xử lý: **tách từ** | ⏳ Chờ A và C chốt bộ tách từ (`format_spec.md` mục 6, #2) | A + C |
+| Rule-based | Chưa bắt đầu | A |
+| TF-IDF + LR/SVM | ⏳ Đang làm (nhánh `feat/b-tfidf-baseline`, chưa merge) | B |
+| PhoBERT/ViSoBERT | Chưa bắt đầu (PhoBERT cần tách từ) | C |
+| LLM, API, demo | Chưa bắt đầu | D |
 
-**Trong lúc chờ A**, mọi người có thể:
-- cài môi trường (mục bên dưới) và chạy `pytest` để chắc chắn máy mình chạy được;
+**Việc tiếp theo:**
+- mọi người: cài môi trường (mục bên dưới), chạy `pytest`, rồi sinh dữ liệu theo mục **Quy trình chạy** (bước 1 và 2);
 - đọc [`docs/format_spec.md`](docs/format_spec.md) và [`CONTRIBUTING.md`](CONTRIBUTING.md);
-- C và D: tạo token Hugging Face theo [`docs/huggingface.md`](docs/huggingface.md);
-- C và A: thống nhất bộ tách từ (`format_spec.md` mục 6);
-- viết khung code cho phần của mình, dùng `src.common.io.read_gold` / `write_pred`.
+- B, C, D: dùng cột `text_norm` (đọc bằng `src.preprocessing.read_preprocessed`), hoặc gọi `preprocess_text` trong code;
+- C và A: thống nhất bộ tách từ (`format_spec.md` mục 6, #2);
+- C và D: tạo token Hugging Face theo [`docs/huggingface.md`](docs/huggingface.md).
 
 ## Cài đặt
 
@@ -68,16 +73,20 @@ pytest
 ## Quy trình chạy
 
 ```bash
-# 1. (A) Tải dữ liệu, sinh data/processed/gold_{train,val,test}.csv
+# 1. (Mọi người) Tải dữ liệu, sinh data/processed/gold_{train,val,test}.csv
 python scripts/download_data.py
 
-# 2. (Leader) Chọn tập con cho LLM, sinh data/splits/llm_subset_{,val_}ids.txt
+# 2. (Mọi người) Tiền xử lý, sinh data/processed/preprocessed/preprocessed_{train,val,test}.csv
+#    (gold + cột text_norm; file gold không bị sửa). Chạy lại mỗi khi luật tiền xử lý thay đổi.
+python -m src.preprocessing
+
+# 3. (Leader) Chọn tập con cho LLM, sinh data/splits/llm_subset_{,val_}ids.txt
 python scripts/make_llm_subset.py
 
-# 3. (Mọi người) Chấm file dự đoán trên VAL trong lúc tuning
+# 4. (Mọi người) Chấm file dự đoán trên VAL trong lúc tuning
 python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_tfidf_val.csv --name tfidf_val
 
-# 4. (Leader, cuối dự án, một lần) Chấm trên TEST
+# 5. (Leader, cuối dự án, một lần) Chấm trên TEST
 python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_tfidf_test.csv --name tfidf_test
 ```
 
