@@ -11,6 +11,10 @@ tqdm
 # --- Testing ---
 pytest>=7.0
 
+# --- EDA / notebooks (A) ---
+matplotlib>=3.7
+seaborn>=0.13
+
 # --- Preprocessing (A + C must agree on the word segmenter; uncomment when decided) ---
 # py_vncorenlp
 # underthesea
