@@ -43,7 +43,9 @@ Word n-gram (1,2), `min_df=2`, `sublinear_tf`, Logistic Regression `C=1`, `class
 
 Train mất khoảng 4s, suy luận khoảng 0.02 ms/bình luận (tính theo batch, chạy CPU). Khía cạnh yếu nhất là STORAGE (Joint F1 0.43, chỉ có 14 mẫu trong val) và SCREEN (0.57).
 
-Cấu hình tốt nhất hiện tại là `combo_a`: word (1,3), giữ token 1 ký tự, tiền xử lý của A, LR `C=10`. Joint F1 micro trên val đạt 0.7620. Không dùng module của A thì `combo_basic` đạt 0.7548. Chi tiết trong `EXPERIMENTS.md`.
+**Cấu hình đã chốt là `combo_a`**: word (1,3), giữ token 1 ký tự, tiền xử lý của A, LR `C=10`. Joint F1 micro trên val đạt 0.7620. Không dùng module của A thì `combo_basic` đạt 0.7548. Chi tiết trong `EXPERIMENTS.md`.
+
+File pred: `pred_tfidf_val.csv` và `pred_tfidf_test.csv` = `combo_a` (cấu hình chính thức). `pred_tfidf_default_val.csv` = baseline Task 1.
 
 Model đã train (`.joblib`) lưu vào `models/tfidf/` (bị ignore), KHÔNG lưu trong `src/`. Nếu cần chia sẻ: đẩy lên HF Hub (repo riêng trong organization của nhóm), ghim theo tag.
 

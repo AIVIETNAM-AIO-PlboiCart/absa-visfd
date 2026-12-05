@@ -7,7 +7,7 @@ Chạy lại: `python -m src.tfidf.run_experiments` (kết quả đầy đủ, k
 ## Cách làm
 
 1. **Đợt 2a:** mỗi cấu hình chỉ đổi **một** yếu tố so với `default` (word (1,2), `min_df=2`, `sublinear_tf`, LR `C=1`, `balanced`, text gốc). Nhờ vậy chênh lệch metric có thể quy cho đúng yếu tố đó.
-2. **Đợt 2b:** `prep_a` dùng `preprocess_text` của A, gồm teencode, dấu thanh và ký tự lặp. Cấu hình này cần PR `src/preprocessing` (PR #2). Số liệu bên dưới chạy bằng code của PR đó khi chưa merge, nên phải chạy lại sau khi merge.
+2. **Đợt 2b:** `prep_a` dùng `preprocess_text` của A, gồm teencode, dấu thanh và ký tự lặp. Đã chạy lại sau khi code của A merge vào `dev` (2026-12-05): gold không đổi, mọi số liệu giữ nguyên.
 3. **Đợt 2c:** ghép các yếu tố có ích ở 2a và 2b, rồi quét thêm C ∈ {3, 10, 30} cho LR và C ∈ {0.3, 1} cho SVM (30 tổ hợp, chạy ngoài `configs.yaml`). Chỉ giữ lại 2 cấu hình tốt nhất là `combo_basic` và `combo_a`.
 4. **Kiểm tra nhiễu:** dùng paired bootstrap trên val (2000 lần lấy mẫu lại 1112 bình luận) để xem chênh lệch giữa hai cấu hình có lớn hơn nhiễu hay không.
 
@@ -76,5 +76,5 @@ Chênh lệch khoảng 0.5 điểm trên 1112 bình luận nằm trong vùng nhi
 ## Chưa làm / để sau
 
 - **2.4 Hai tầng** (phát hiện khía cạnh rồi phân loại cảm xúc): chưa làm, là bước tùy chọn.
-- **2.6 Chốt cấu hình:** dự kiến chọn `combo_a` (Joint F1 cao nhất, hơn các cấu hình khác có ý nghĩa thống kê). Việc này cần PR tiền xử lý của A merge trước. Sau khi merge, chạy lại `--configs combo_a`, rồi chạy `python -m src.tfidf.train --config combo_a --split val --name tfidf` và `--split test --name tfidf` để sinh `pred_tfidf_{val,test}.csv`, không tự chấm test. Nếu A chưa merge kịp, chọn `combo_basic`.
+- **2.6 Đã chốt `combo_a`**: Joint F1 cao nhất, hơn các cấu hình khác có ý nghĩa thống kê. File `predictions/pred_tfidf_val.csv` và `pred_tfidf_test.csv` sinh bằng `python -m src.tfidf.train --config combo_a --split {val,test} --name tfidf`. Test **không** tự chấm. Baseline Task 1 giữ ở `pred_tfidf_default_val.csv`.
 - Chọn cấu hình trên val qua khoảng 50 lần thử nên Joint F1 0.762 hơi lạc quan so với test. Mức "lạc quan" này nhỏ vì các cấu hình top chỉ chênh nhau dưới 1 điểm.
