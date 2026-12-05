@@ -8,16 +8,25 @@ Mỗi khía cạnh một classifier 4 lớp (positive/negative/neutral/none), c�
 
 | File | Nội dung |
 |---|---|
-| `text.py` | `basic_normalize`: lowercase, NFC, gộp ký tự lặp, bỏ dấu câu (chưa dùng tiền xử lý của A) |
+| `text.py` | Các cách chuẩn hóa: `none` (text gốc), `basic` (lowercase, NFC, gộp ký tự lặp, bỏ dấu câu), `a` (gọi `preprocess_text` của A) |
 | `model.py` | `TfidfABSA(cfg)`: `fit(texts, gold_df)`, `predict(texts)`, `save`/`load` (joblib) |
 | `configs.yaml` | Các cấu hình có tên (vectorizer, classifier, C, class_weight, normalize) |
 | `train.py` | CLI: train trên train, dự đoán một split, ghi file pred, in thời gian train và ms/bình luận |
+| `run_experiments.py` | Chạy nhiều cấu hình trên val, chấm bằng `evaluate.compute_metrics`, ghi `results/tfidf_experiments.csv` và in bảng markdown |
+| `EXPERIMENTS.md` | Bảng so sánh các cấu hình, kiểm tra nhiễu bằng bootstrap, nhận xét, cấu hình được chọn |
 
 ## Cách chạy (từ gốc repo)
 
 ```bash
 python -m src.tfidf.train --config default --split val
 python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_tfidf_val.csv --name tfidf_val
+```
+
+So sánh mọi cấu hình trên val (khoảng 1–2 phút):
+
+```bash
+python -m src.tfidf.run_experiments                        # tất cả cấu hình
+python -m src.tfidf.run_experiments --configs default svm  # vài cấu hình
 ```
 
 Cấu hình `default` ghi ra `pred_tfidf_val.csv`, các cấu hình khác ghi ra `pred_tfidf_<config>_val.csv`. **Không chấm test**: file test chỉ sinh một lần bằng `--split test` với cấu hình tốt nhất, Leader chấm.
@@ -33,6 +42,8 @@ Word n-gram (1,2), `min_df=2`, `sublinear_tf`, Logistic Regression `C=1`, `class
 | Sentiment accuracy | 0.8533 | — |
 
 Train mất khoảng 4s, suy luận khoảng 0.02 ms/bình luận (tính theo batch, chạy CPU). Khía cạnh yếu nhất là STORAGE (Joint F1 0.43, chỉ có 14 mẫu trong val) và SCREEN (0.57).
+
+Cấu hình tốt nhất hiện tại là `combo_a`: word (1,3), giữ token 1 ký tự, tiền xử lý của A, LR `C=10`. Joint F1 micro trên val đạt 0.7620. Không dùng module của A thì `combo_basic` đạt 0.7548. Chi tiết trong `EXPERIMENTS.md`.
 
 Model đã train (`.joblib`) lưu vào `models/tfidf/` (bị ignore), KHÔNG lưu trong `src/`. Nếu cần chia sẻ: đẩy lên HF Hub (repo riêng trong organization của nhóm), ghim theo tag.
 

@@ -1,11 +1,12 @@
-"""Test cho src/tfidf: format output, khía cạnh chỉ 1 lớp, save/load."""
+"""Test cho src/tfidf: format output, khía cạnh chỉ 1 lớp, save/load, chạy thử nghiệm."""
 import pandas as pd
 
 from src.common.io import read_pred, write_pred
 from src.common.labels import ASPECTS, NONE, PRED_COLUMNS, VALID_VALUES
 from src.tfidf.model import TfidfABSA
 from src.tfidf.text import basic_normalize
-from src.tfidf.train import load_config, pred_filename
+from src.tfidf.run_experiments import MAIN_COLS, evaluate_config, to_markdown
+from src.tfidf.train import load_all_configs, load_config, pred_filename
 
 TEXTS = ["Pin trâu, máy mượt", "Pin yếu quá", "Camera đẹp", "Camera mờ, giá đắt",
          "Máy lag, pin tụt nhanh", "Giá rẻ, pin ổn"] * 4
@@ -67,3 +68,24 @@ def test_default_config_and_filename():
     assert load_config("default")["clf"] in {"lr", "svm"}
     assert pred_filename("default", "val") == "pred_tfidf_val.csv"
     assert pred_filename("char", "val") == "pred_tfidf_char_val.csv"
+
+
+def test_all_configs_fit():
+    """Mọi cấu hình trong configs.yaml (trừ cấu hình cần module của A) đều train được."""
+    for name, cfg in load_all_configs().items():
+        if cfg.get("normalize") == "a":
+            continue
+        pred = TfidfABSA(cfg).fit(TEXTS, _labels()).predict(TEXTS)
+        assert pred.isin(VALID_VALUES).all().all(), name
+
+
+def test_evaluate_config_and_markdown():
+    gold = _labels()
+    gold.insert(0, "text", TEXTS)
+    gold.insert(0, "id", [f"val_{i + 1:05d}" for i in range(len(TEXTS))])
+    rows = [evaluate_config(n, _cfg(C=c), gold, gold) for n, c in [("a", 1.0), ("b", 10.0)]]
+    assert 0 <= rows[0]["joint_micro_f1"] <= 1
+    assert "joint_f1_STORAGE" in rows[0] and rows[0]["n_features"] > 0
+    md = to_markdown(pd.DataFrame(rows))
+    assert md.splitlines()[0] == "| " + " | ".join(MAIN_COLS) + " |"
+    assert len(md.splitlines()) == 4

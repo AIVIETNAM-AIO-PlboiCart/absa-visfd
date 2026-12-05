@@ -28,8 +28,7 @@ CONFIG_FILE = Path(__file__).with_name("configs.yaml")
 
 
 def load_config(name: str) -> dict:
-    with open(CONFIG_FILE, encoding="utf-8") as f:
-        configs = yaml.safe_load(f)
+    configs = load_all_configs()
     if name not in configs:
         raise KeyError(f"Không có cấu hình '{name}' trong {CONFIG_FILE}. Có: {list(configs)}")
     return configs[name]
@@ -40,13 +39,17 @@ def pred_filename(config: str, split: str, method_name: str | None = None) -> st
     return f"pred_{name}_{split}.csv"
 
 
-def run(config: str, split: str, method_name: str | None = None,
-        save_model: bool = True) -> dict:
-    cfg = load_config(config)
-    processed = get_path("processed_dir")
-    train = read_gold(processed / "gold_train.csv")
-    target = read_gold(processed / f"gold_{split}.csv")
+def load_all_configs() -> dict:
+    with open(CONFIG_FILE, encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
+
+def load_split(split: str) -> pd.DataFrame:
+    return read_gold(get_path("processed_dir") / f"gold_{split}.csv")
+
+
+def fit_predict(cfg: dict, train: pd.DataFrame, target: pd.DataFrame):
+    """Train trên train, dự đoán target. Trả về (model, pred có cột id, train_s, ms/bình luận)."""
     t0 = time.perf_counter()
     model = TfidfABSA(cfg).fit(train["text"], train)
     train_s = time.perf_counter() - t0
@@ -55,6 +58,14 @@ def run(config: str, split: str, method_name: str | None = None,
     pred = model.predict(target["text"])
     infer_s = time.perf_counter() - t0
     pred.insert(0, "id", target["id"].to_numpy())
+    return model, pred, train_s, 1000 * infer_s / len(target)
+
+
+def run(config: str, split: str, method_name: str | None = None,
+        save_model: bool = True) -> dict:
+    cfg = load_config(config)
+    target = load_split(split)
+    model, pred, train_s, ms = fit_predict(cfg, load_split("train"), target)
 
     out = get_path("predictions_dir") / pred_filename(config, split, method_name)
     write_pred(pred, out)
@@ -62,7 +73,7 @@ def run(config: str, split: str, method_name: str | None = None,
         model.save(get_path("models_dir") / "tfidf" / f"{config}.joblib")
 
     return {"config": config, "split": split, "pred_file": out, "train_s": train_s,
-            "ms_per_review": 1000 * infer_s / len(target), "n": len(target)}
+            "ms_per_review": ms, "n": len(target)}
 
 
 def main(argv=None) -> None:
