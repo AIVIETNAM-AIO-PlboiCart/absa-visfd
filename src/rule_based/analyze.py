@@ -4,8 +4,8 @@ Cách gọi (từ gốc repo):
     python -m src.rule_based.analyze --aspect BATTERY
     python -m src.rule_based.analyze --aspect BATTERY --sentiment negative
 
-Không có --sentiment: n-gram hay gặp trong bình luận có nhắc khía cạnh (so với bình luận không nhắc).
-Có --sentiment: n-gram hay gặp khi khía cạnh mang cảm xúc đó (so với hai cảm xúc còn lại).
+Không có --sentiment: đếm n-gram hay gặp trong bình luận có nhắc khía cạnh (tất cả cảm xúc ngoại trừ "none").
+Có --sentiment: đếm n-gram hay gặp khi khía cạnh mang cảm xúc mục tiêu đặt qua --sentiment (so với hai cảm xúc còn lại).
 Chỉ in ra màn hình, không ghi file.
 """
 from __future__ import annotations
@@ -23,7 +23,11 @@ from .model import tokenize
 
 
 def ngrams(tokens: list[str], max_n: int = 3) -> set[str]:
-    return {" ".join(tokens[i:i + n]) for n in range(1, max_n + 1) for i in range(len(tokens) - n + 1)}
+    result = set()
+    for n in range(1, max_n + 1):
+        for i in range(len(tokens) - n + 1):
+            result.add(" ".join(tokens[i:i + n]))
+    return result
 
 
 def main(argv=None) -> None:
