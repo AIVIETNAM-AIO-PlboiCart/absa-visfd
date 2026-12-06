@@ -13,6 +13,15 @@ Từ điển từ khóa khía cạnh + sentiment lexicon + xử lý phủ địn
 | `predict.py` | CLI ghi file pred |
 | `analyze.py` | Gợi ý từ cho lexicon: n-gram đặc trưng theo nhãn, chỉ đọc train |
 
+## Dùng trong API/demo
+
+```python
+from src.rule_based import predict_text
+predict_text("Màn hình đẹp nhưng pin tụt nhanh")   # {'SCREEN': 'positive', ..., 'BATTERY': 'negative', ...}
+```
+
+Đầu vào là bình luận **thô** (hàm tự tiền xử lý). Đầu ra có đủ 10 khía cạnh với giá trị `positive/negative/neutral/none`, hiển thị tiếng Việt bằng `ASPECT_VI`, `SENTIMENT_VI` trong `src/common/labels.py`. Chạy thử một câu: `python -m src.rule_based "câu bình luận"`.
+
 ## Cách chạy (từ gốc repo)
 
 ```bash

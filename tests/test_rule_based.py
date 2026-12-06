@@ -63,3 +63,11 @@ def test_rong_va_format(model):
 def test_tu_khen_chung_khong_gan_cho_gia(model):
     # "tốt trong tầm giá" khen máy; giá chỉ được nhắc tới (trung tính)
     assert found(model, "tốt trong tầm giá") == {"GENERAL": "positive", "PRICE": "neutral"}
+
+
+def test_predict_text_cho_demo():
+    from src.rule_based import predict_text
+
+    out = predict_text("Màn hình đẹp nhưng pin tụt nhanh")
+    assert list(out) == ASPECTS
+    assert out["SCREEN"] == "positive" and out["BATTERY"] == "negative"
