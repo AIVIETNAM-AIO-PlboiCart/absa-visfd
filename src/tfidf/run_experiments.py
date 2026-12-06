@@ -85,11 +85,7 @@ def main(argv=None) -> None:
     train, gold = load_split("train"), load_split(SPLIT)
     rows = []
     for name in names:
-        try:
-            row = evaluate_config(name, configs[name], train, gold, args.save_pred)
-        except ImportError as e:  # vd. prep_a khi module của A chưa merge
-            print(f"[bỏ qua] {name}: {e}")
-            continue
+        row = evaluate_config(name, configs[name], train, gold, args.save_pred)
         rows.append(row)
         print(f"{name:<14} Joint F1 micro {row['joint_micro_f1']:.4f} | "
               f"train {row['train_s']:.1f}s | {row['ms_per_review']:.3f} ms/bình luận")

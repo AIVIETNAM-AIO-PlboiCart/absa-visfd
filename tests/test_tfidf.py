@@ -4,7 +4,6 @@ import pandas as pd
 from src.common.io import read_pred, write_pred
 from src.common.labels import ASPECTS, NONE, PRED_COLUMNS, VALID_VALUES
 from src.tfidf.model import TfidfABSA
-from src.tfidf.text import basic_normalize
 from src.tfidf.run_experiments import MAIN_COLS, evaluate_config, to_markdown
 from src.tfidf.train import load_all_configs, load_config, pred_filename
 
@@ -28,7 +27,7 @@ def _labels():
 
 def _cfg(**kw):
     cfg = {"features": [{"analyzer": "word", "ngram_range": [1, 2]}],
-           "clf": "lr", "C": 1.0, "class_weight": "balanced", "normalize": "basic"}
+           "clf": "lr", "C": 1.0, "class_weight": "balanced", "normalize": "none"}
     cfg.update(kw)
     return cfg
 
@@ -60,10 +59,6 @@ def test_save_load_same_prediction(tmp_path):
     assert back.predict(TEXTS).equals(model.predict(TEXTS))
 
 
-def test_basic_normalize():
-    assert basic_normalize("Máy NGONNNN quá!!! 😍") == "máy ngonn quá"
-
-
 def test_default_config_and_filename():
     assert load_config("default")["clf"] in {"lr", "svm"}
     assert pred_filename("default", "val") == "pred_tfidf_val.csv"
@@ -71,10 +66,8 @@ def test_default_config_and_filename():
 
 
 def test_all_configs_fit():
-    """Mọi cấu hình trong configs.yaml (trừ cấu hình cần module của A) đều train được."""
+    """Mọi cấu hình trong configs.yaml (kể cả cấu hình dùng tiền xử lý của A) đều train được."""
     for name, cfg in load_all_configs().items():
-        if cfg.get("normalize") == "a":
-            continue
         pred = TfidfABSA(cfg).fit(TEXTS, _labels()).predict(TEXTS)
         assert pred.isin(VALID_VALUES).all().all(), name
 

@@ -8,7 +8,7 @@ Mỗi khía cạnh một classifier 4 lớp (positive/negative/neutral/none), c�
 
 | File | Nội dung |
 |---|---|
-| `text.py` | Các cách chuẩn hóa: `none` (text gốc), `basic` (lowercase, NFC, gộp ký tự lặp, bỏ dấu câu), `a` (gọi `preprocess_text` của A) |
+| `text.py` | Chọn cách tiền xử lý theo `normalize:` trong config: `none` (text gốc) hoặc `a` (gọi `preprocess_text` của A) |
 | `model.py` | `TfidfABSA(cfg)`: `fit(texts, gold_df)`, `predict(texts)`, `save`/`load` (joblib) |
 | `configs.yaml` | Các cấu hình có tên (vectorizer, classifier, C, class_weight, normalize) |
 | `train.py` | CLI: train trên train, dự đoán một split, ghi file pred, in thời gian train và ms/bình luận |
@@ -43,7 +43,7 @@ Word n-gram (1,2), `min_df=2`, `sublinear_tf`, Logistic Regression `C=1`, `class
 
 Train mất khoảng 4s, suy luận khoảng 0.02 ms/bình luận (tính theo batch, chạy CPU). Khía cạnh yếu nhất là STORAGE (Joint F1 0.43, chỉ có 14 mẫu trong val) và SCREEN (0.57).
 
-**Cấu hình đã chốt là `combo_a`**: word (1,3), giữ token 1 ký tự, tiền xử lý của A, LR `C=10`. Joint F1 micro trên val đạt 0.7620. Không dùng module của A thì `combo_basic` đạt 0.7548. Chi tiết trong `EXPERIMENTS.md`.
+**Cấu hình đã chốt là `combo_a`**: word (1,3), giữ token 1 ký tự, tiền xử lý của A, LR `C=10`. Joint F1 micro trên val đạt 0.7620. Cùng cấu hình nhưng không tiền xử lý (`combo_none`) đạt 0.7523. Chi tiết trong `EXPERIMENTS.md`.
 
 File pred: `pred_tfidf_val.csv` và `pred_tfidf_test.csv` = `combo_a` (cấu hình chính thức). `pred_tfidf_default_val.csv` = baseline Task 1.
 
