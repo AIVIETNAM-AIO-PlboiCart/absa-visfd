@@ -1,0 +1,110 @@
+# Từ vựng và tham số của baseline rule-based. Xây từ TRAIN (python -m src.rule_based.analyze),
+# chỉnh trên VAL. Mỗi cụm được chuẩn hóa bằng preprocess_text trước khi khớp, nguyên từ,
+# cụm dài được ưu tiên.
+
+params:
+  negation_window: 3        # số từ đứng trước từ cảm xúc được xét phủ định
+  negated_negative: 1       # điểm của "phủ định + từ chê" ("không lag"): 1 = khen, 0 = trung tính
+
+  no_generic_sentiment: [PRICE]   # khía cạnh không nhận từ cảm xúc chung ("tốt trong tầm giá" khen máy)
+
+# Nhãn khi khía cạnh được nhắc mà không thấy từ cảm xúc nào
+default_sentiment:
+  SCREEN: positive
+  CAMERA: positive
+  FEATURES: negative
+  BATTERY: positive
+  PERFORMANCE: positive
+  STORAGE: positive
+  DESIGN: positive
+  PRICE: neutral
+  GENERAL: positive
+  SER&ACC: positive
+
+clause_breakers: [nhưng, tuy nhiên, mà, còn, bù lại]
+
+negators: [không, chưa, chẳng, chả, đừng]
+# Có chữ phủ định nhưng không đảo nghĩa
+not_negation: [không chỉ, không những, không biết, không hiểu sao, chưa kể]
+
+# Từ khóa nêu khía cạnh
+aspects:
+  SCREEN: [màn hình, màn, màng hình, độ phân giải, độ sáng, hiển thị, tần số quét, amoled, full hd, hd, 90hz, 120hz, giọt nước, tai thỏ, nốt ruồi]
+  CAMERA: [camera, cam, chụp hình, chụp ảnh, chụp, ảnh, selfie, tự sướng, quay phim, quay video, ống kính, xóa phông]
+  FEATURES: [vân tay, cảm biến, khuôn mặt, face id, mở khóa, loa, âm thanh, âm lượng, nghe nhạc, mic, wifi, sóng, 3g, 4g, mạng, bluetooth, gps, định vị, cảm ứng, tính năng, chức năng, rung, đèn pin, nfc]
+  BATTERY: [pin, sạc, dung lượng pin, sạc pin, mah]
+  PERFORMANCE: [hiệu năng, cấu hình, chơi game, game, liên quân, pubg, free fire, chip, cpu, ram, đa nhiệm, tốc độ, xử lý, ứng dụng, lướt web, snapdragon, helio]
+  STORAGE: [bộ nhớ, thẻ nhớ, dung lượng, lưu trữ, rom, bộ nhớ trong]
+  DESIGN: [thiết kế, kiểu dáng, mẫu mã, ngoại hình, màu sắc, mặt lưng, lưng, viền, cầm, cầm nắm, vỏ, khung, nút nguồn]
+  PRICE: [giá, giá cả, giá tiền, giá thành, tầm giá, mức giá, tiền, túi tiền, triệu]
+  GENERAL: [sản phẩm, nói chung, nhìn chung, tổng thể, mọi thứ]
+  SER&ACC: [nhân viên, phục vụ, tư vấn, bảo hành, giao hàng, đóng gói, khuyến mãi, tặng, phụ kiện, tai nghe, ốp lưng, ốp, cường lực, củ sạc, dây sạc, cáp sạc, cửa hàng, shop, tgdd, thế giới di động, thegioididong, thái độ, hỗ trợ, đổi trả]
+
+# Chứa từ khóa nhưng không nêu khía cạnh nào
+ignore: [đánh giá, bình thường, tình trạng, cảm ơn, cảm thấy, cảm giác]
+
+# Từ cảm xúc chung: gán cho khía cạnh gần nhất trong mệnh đề; không có thì là GENERAL
+sentiment:
+  positive: [tốt, đẹp, ok, okay, ổn, ổn định, tuyệt vời, tuyệt, ngon, hài lòng, ưng, ưng ý, thích, xịn, đỉnh, chất lượng, hoàn hảo, hợp lý, đáng mua, nên mua, không chê, không chê vào đâu được, không có gì để chê, miễn chê, khỏi chê, 👍, ❤, 😍, 🥰, 😘]
+  negative: [tệ, kém, chán, dở, xấu, thất vọng, bực, bực mình, bức xúc, lỗi, bị lỗi, hư, hỏng, yếu, phí tiền, hối hận, sai lầm, không nên mua, không đáng, không được, thua, rác, phế, cùi, đổi trả, 👎, 😡, 😠, 😞, 😢, 😭]
+  neutral: [bình thường, tạm, tạm được, tạm ổn, cũng được, chấp nhận được, trung bình]
+
+# Từ có nghĩa riêng theo khía cạnh: chỉ tính khi mệnh đề nêu khía cạnh đó
+aspect_sentiment:
+  SCREEN:
+    positive: [to, lớn, rộng, nét, sắc nét, rõ, sáng, mượt, nhạy]
+    negative: [mờ, tối, nhòe, ám vàng, ố vàng, vỡ, sọc, nhỏ, chấm]
+  CAMERA:
+    positive: [nét, sắc nét, rõ, rõ nét, lung linh]
+    negative: [mờ, nhòe, nhoè, không nét, vỡ, bể, nhiễu, ảo]
+  FEATURES:
+    positive: [nhạy, to, rõ, mạnh, nhanh, khỏe, hay, êm]
+    negative: [nhỏ, rè, chậm, chập chờn, mất sóng, đơ, lag, khó]
+  BATTERY:
+    positive: [trâu, lâu, bền, nhanh đầy, sạc nhanh]
+    negative: [tụt, tuột, nhanh hết, mau hết, hao, chai, nóng, sạc lâu, sạc chậm, không vào]
+  PERFORMANCE:
+    positive: [mượt, mượt mà, nhanh, mạnh, êm, khỏe, cao]
+    negative: [lag, giật, đơ, chậm, nóng, treo, văng, yếu, thấp]
+  STORAGE:
+    positive: [lớn, nhiều, thoải mái, rộng rãi]
+    negative: [ít, thấp, nhỏ, đầy, không đủ]
+  DESIGN:
+    positive: [sang, sang trọng, chắc chắn, chắc tay, vừa tay, gọn, nhỏ gọn, mỏng, nhẹ]
+    negative: [lồi, nặng, dày, hở, trầy, xước, ọp ẹp, thô, to]
+  PRICE:
+    positive: [rẻ, phải chăng, mềm, đáng, hợp, hạt dẻ, vừa]
+    negative: [đắt, mắc, cao, chát]
+  SER&ACC:
+    positive: [nhiệt tình, chu đáo, vui vẻ, dễ thương, thân thiện, nhanh, niềm nở]
+    negative: [lâu, chậm, thiếu, không cho]
+
+# Cụm ngầm: tự nó nêu cả khía cạnh lẫn cảm xúc
+implicit:
+  BATTERY:
+    positive: [pin trâu, trâu bò]
+    negative: [tụt pin, hao pin, tốn pin, chai pin]
+  PERFORMANCE:
+    negative: [nóng máy, máy nóng, tắt nguồn, sập nguồn, khởi động lại, treo máy, đơ máy]
+  SER&ACC:
+    positive: [nhiệt tình, chu đáo, ủng hộ tgdd]
+  PRICE:
+    positive: [giá rẻ, giá tốt, giá ổn, giá hợp lý, giá ok, đáng tiền, đáng đồng tiền, đáng đồng tiền bát gạo]
+    neutral: [trong tầm giá, tầm giá, với giá, giá này]
+    negative: [phí tiền, giá cao, giá hơi cao]
+  DESIGN:
+    positive: [sang trọng, nhỏ gọn, vừa tay, máy đẹp, máy rất đẹp, máy khá đẹp]
+
+# Có khía cạnh trong mệnh đề thì tính cho khía cạnh đó; không có thì tính cho khía cạnh ghi ở đây
+fallback:
+  PERFORMANCE:
+    positive: [mượt, mượt mà]
+    negative: [lag, giật, đơ, giật lag, chậm]
+  BATTERY:
+    positive: [trâu]
+    negative: [tụt, tuột]
+  CAMERA:
+    positive: [sắc nét]
+  PRICE:
+    positive: [rẻ]
+    negative: [đắt]
