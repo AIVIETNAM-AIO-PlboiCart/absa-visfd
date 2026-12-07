@@ -8,11 +8,12 @@ Mỗi khía cạnh một classifier 4 lớp (positive/negative/neutral/none), c�
 
 | File | Nội dung |
 |---|---|
-| `text.py` | Chọn cách tiền xử lý theo `normalize:` trong config: `none` (text gốc) hoặc `a` (gọi `preprocess_text` của A) |
+| `text.py` | Chọn cách tiền xử lý theo `normalize:` trong config: `none` (text gốc) hoặc `prep` (gọi `preprocess_text` trong `src/preprocessing`) |
 | `model.py` | `TfidfABSA(cfg)`: `fit(texts, gold_df)`, `predict(texts)`, `save`/`load` (joblib) |
 | `configs.yaml` | Các cấu hình có tên (vectorizer, classifier, C, class_weight, normalize) |
 | `train.py` | CLI: train trên train, dự đoán một split, ghi file pred, in thời gian train và ms/bình luận |
 | `run_experiments.py` | Chạy nhiều cấu hình trên val, chấm bằng `evaluate.compute_metrics`, ghi `results/tfidf_experiments.csv` và in bảng markdown |
+| `DEMO.md` | Hướng dẫn load model và gọi `predict` cho API/demo |
 | `EXPERIMENTS.md` | Bảng so sánh các cấu hình, kiểm tra nhiễu bằng bootstrap, nhận xét, cấu hình được chọn |
 
 ## Cách chạy (từ gốc repo)
@@ -43,9 +44,9 @@ Word n-gram (1,2), `min_df=2`, `sublinear_tf`, Logistic Regression `C=1`, `class
 
 Train mất khoảng 4s, suy luận khoảng 0.02 ms/bình luận (tính theo batch, chạy CPU). Khía cạnh yếu nhất là STORAGE (Joint F1 0.43, chỉ có 14 mẫu trong val) và SCREEN (0.57).
 
-**Cấu hình đã chốt là `combo_a`**: word (1,3), giữ token 1 ký tự, tiền xử lý của A, LR `C=10`. Joint F1 micro trên val đạt 0.7620. Cùng cấu hình nhưng không tiền xử lý (`combo_none`) đạt 0.7523. Chi tiết trong `EXPERIMENTS.md`.
+**Cấu hình đã chốt là `combo_prep`**: word (1,3), giữ token 1 ký tự, tiền xử lý chung, LR `C=10`. Joint F1 micro trên val đạt 0.7620. Cùng cấu hình nhưng không tiền xử lý (`combo_none`) đạt 0.7523. Chi tiết trong `EXPERIMENTS.md`.
 
-File pred: `pred_tfidf_val.csv` và `pred_tfidf_test.csv` = `combo_a` (cấu hình chính thức). `pred_tfidf_default_val.csv` = baseline Task 1.
+File pred: `pred_tfidf_val.csv` và `pred_tfidf_test.csv` = `combo_prep` (cấu hình chính thức). `pred_tfidf_default_val.csv` = baseline Task 1.
 
 Model đã train (`.joblib`) lưu vào `models/tfidf/` (bị ignore), KHÔNG lưu trong `src/`. Nếu cần chia sẻ: đẩy lên HF Hub (repo riêng trong organization của nhóm), ghim theo tag.
 

@@ -5,7 +5,7 @@ from src.common.io import read_pred, write_pred
 from src.common.labels import ASPECTS, NONE, PRED_COLUMNS, VALID_VALUES
 from src.tfidf.model import TfidfABSA
 from src.tfidf.run_experiments import MAIN_COLS, evaluate_config, to_markdown
-from src.tfidf.train import load_all_configs, load_config, pred_filename
+from src.tfidf.train import load_all_configs, load_config, model_filename, pred_filename
 
 TEXTS = ["Pin trâu, máy mượt", "Pin yếu quá", "Camera đẹp", "Camera mờ, giá đắt",
          "Máy lag, pin tụt nhanh", "Giá rẻ, pin ổn"] * 4
@@ -52,6 +52,13 @@ def test_svm_and_char_features():
     assert pred.isin(VALID_VALUES).all().all()
 
 
+def test_predict_single_string():
+    model = TfidfABSA(_cfg()).fit(TEXTS, _labels())
+    one = model.predict("Pin yếu quá")
+    assert len(one) == 1
+    assert one.equals(model.predict(["Pin yếu quá"]))
+
+
 def test_save_load_same_prediction(tmp_path):
     model = TfidfABSA(_cfg()).fit(TEXTS, _labels())
     model.save(tmp_path / "m.joblib")
@@ -63,10 +70,12 @@ def test_default_config_and_filename():
     assert load_config("default")["clf"] in {"lr", "svm"}
     assert pred_filename("default", "val") == "pred_tfidf_val.csv"
     assert pred_filename("char", "val") == "pred_tfidf_char_val.csv"
+    assert model_filename("combo_prep", "tfidf") == "model_tfidf.joblib"
+    assert model_filename("combo_prep") == "combo_prep.joblib"
 
 
 def test_all_configs_fit():
-    """Mọi cấu hình trong configs.yaml (kể cả cấu hình dùng tiền xử lý của A) đều train được."""
+    """Mọi cấu hình trong configs.yaml (kể cả cấu hình có tiền xử lý) đều train được."""
     for name, cfg in load_all_configs().items():
         pred = TfidfABSA(cfg).fit(TEXTS, _labels()).predict(TEXTS)
         assert pred.isin(VALID_VALUES).all().all(), name

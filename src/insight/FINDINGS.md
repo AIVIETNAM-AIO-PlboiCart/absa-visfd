@@ -37,7 +37,7 @@ Hồi quy tuyến tính `n_star ~` 30 biến 0/1 (`<khía cạnh>_<cảm xúc>`;
 
 ## Mức hệ thống: chạy trên dự đoán thay vì nhãn gold
 
-7. **Dự đoán của TF-IDF (`combo_a`) tái hiện được insight.** Trên val (703 review ≥ 4★):
+7. **Dự đoán của TF-IDF (`combo_prep`) tái hiện được insight.** Trên val (703 review ≥ 4★):
 
 | | Gold | Dự đoán TF-IDF |
 |---|---|---|
@@ -69,4 +69,4 @@ FEATURES là khía cạnh duy nhất bị chê nhiều hơn khen (62.6%). Ngư�
 - **Tương quan, không phải nhân quả.** Hệ số âm nghĩa là "chê X đi kèm ít sao hơn", không chứng minh sửa X sẽ tăng sao.
 - **Hồi quy tuyến tính trên thang 1–5** coi khoảng cách giữa các mức sao là bằng nhau và có thể dự đoán ngoài [1, 5]. Mục đích ở đây là *xếp hạng* khía cạnh, không phải dự đoán số sao. Hồi quy thứ bậc (ordinal) là hướng mở rộng.
 - **Không có mã sản phẩm**, nên báo cáo "theo sản phẩm" chỉ làm được trên toàn tập.
-- Góc nhìn "% chê theo từng mức sao" đã có trong `notebooks/01_eda.ipynb` (A), nên không lặp lại.
+- Góc nhìn "% chê theo từng mức sao" đã có trong `notebooks/01_eda.ipynb`, nên không lặp lại.

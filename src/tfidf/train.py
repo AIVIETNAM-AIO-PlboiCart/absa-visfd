@@ -7,6 +7,10 @@ Output:
     predictions/pred_tfidf[_<config>]_<split>.csv   (cấu hình default thì không có _<config>)
     models/tfidf/<config>.joblib                     (không commit)
 
+File chính thức (cấu hình đã chốt, đặt tên method bằng --name tfidf):
+    python -m src.tfidf.train --config combo_prep --split val --name tfidf
+    → predictions/pred_tfidf_val.csv, models/tfidf/model_tfidf.joblib (model cho API/demo)
+
 KHÔNG dùng split test để tuning: chỉ sinh file test một lần với cấu hình tốt nhất.
 """
 from __future__ import annotations
@@ -39,6 +43,11 @@ def pred_filename(config: str, split: str, method_name: str | None = None) -> st
     return f"pred_{name}_{split}.csv"
 
 
+def model_filename(config: str, method_name: str | None = None) -> str:
+    """Có --name (file chính thức): model_<name>.joblib. Không có: <config>.joblib (chạy thử)."""
+    return f"model_{method_name}.joblib" if method_name else f"{config}.joblib"
+
+
 def load_all_configs() -> dict:
     with open(CONFIG_FILE, encoding="utf-8") as f:
         return yaml.safe_load(f)
@@ -69,10 +78,14 @@ def run(config: str, split: str, method_name: str | None = None,
 
     out = get_path("predictions_dir") / pred_filename(config, split, method_name)
     write_pred(pred, out)
+    model_file = None
     if save_model:
-        model.save(get_path("models_dir") / "tfidf" / f"{config}.joblib")
+        model.config_name = config  # ghi lại cấu hình gốc vào model, để biết model_tfidf là combo_prep
+        model_file = get_path("models_dir") / "tfidf" / model_filename(config, method_name)
+        model.save(model_file)
 
-    return {"config": config, "split": split, "pred_file": out, "train_s": train_s,
+    return {"config": config, "split": split, "pred_file": out, "model_file": model_file,
+            "train_s": train_s,
             "ms_per_review": ms, "n": len(target)}
 
 
@@ -89,6 +102,8 @@ def main(argv=None) -> None:
     print(f"Cấu hình: {info['config']} | split: {info['split']} | {info['n']} bình luận")
     print(f"Thời gian train: {info['train_s']:.1f}s | suy luận: {info['ms_per_review']:.3f} ms/bình luận")
     print(f"Đã ghi: {info['pred_file']}")
+    if info["model_file"]:
+        print(f"Model : {info['model_file']}")
     if args.split == "test":
         print("Lưu ý: KHÔNG tự chấm test. Leader chấm một lần cuối dự án.")
 

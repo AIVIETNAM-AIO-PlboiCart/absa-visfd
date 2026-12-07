@@ -1,6 +1,6 @@
 # Các cấu hình TF-IDF. Mỗi khóa cấp 1 là tên cấu hình (dùng trong tên file pred).
 # features: list khối TfidfVectorizer, ghép ngang với nhau (vd. word + char).
-# normalize: none (text gốc, không tiền xử lý) | a (tiền xử lý của A, src/preprocessing)
+# normalize: none (text gốc, không tiền xử lý) | prep (tiền xử lý chung, src/preprocessing)
 # clf: lr | svm ; class_weight: null | balanced
 #
 # Đợt 2a: mỗi cấu hình chỉ đổi MỘT yếu tố so với default ("<<: *default" = chép default rồi ghi đè).
@@ -55,9 +55,9 @@ word_char:         # ghép word (1,2) + char_wb (2,5)
     - {analyzer: char_wb, ngram_range: [2, 5], min_df: 2}
 
 # ---- Chuẩn hóa văn bản ----
-prep_a:            # đợt 2b: tiền xử lý của A (src/preprocessing)
+prep:            # đợt 2b: tiền xử lý chung (src/preprocessing)
   <<: *default
-  normalize: a
+  normalize: prep
 
 # ---- Classifier ----
 svm:
@@ -89,9 +89,9 @@ combo_none:        # word (1,3) + giữ token 1 ký tự + LR C=10, text gốc (
     - {analyzer: word, ngram_range: [1, 3], min_df: 2, token_pattern: '(?u)\b\w+\b'}
   C: 10.0
 
-combo_a:           # CẤU HÌNH CHÍNH THỨC: như combo_none nhưng dùng tiền xử lý của A
+combo_prep:           # CẤU HÌNH CHÍNH THỨC: như combo_none nhưng có tiền xử lý
   <<: *default
-  normalize: a
+  normalize: prep
   features:
     - {analyzer: word, ngram_range: [1, 3], min_df: 2, token_pattern: '(?u)\b\w+\b'}
   C: 10.0

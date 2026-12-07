@@ -31,6 +31,6 @@ pytest tests/test_insight.py
 jupyter notebook notebooks/insight.ipynb   # Run All; hình ra results/insight/
 ```
 
-Bước so sánh với dự đoán cần `predictions/pred_tfidf_val.csv`, sinh bằng `python -m src.tfidf.train --config combo_a --split val --name tfidf`.
+Bước so sánh với dự đoán cần `predictions/pred_tfidf_val.csv`, sinh bằng `python -m src.tfidf.train --config combo_prep --split val --name tfidf`.
 
 Xóa output notebook trước khi commit. Muốn sửa thư mục này mà không phải chủ: mở PR và cần chủ thư mục đồng ý.

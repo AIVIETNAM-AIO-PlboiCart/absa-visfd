@@ -80,6 +80,9 @@ class TfidfABSA:
         return self
 
     def predict(self, texts) -> pd.DataFrame:
+        """texts: list/Series các bình luận, hoặc MỘT chuỗi. Trả về DataFrame 10 cột khía cạnh."""
+        if isinstance(texts, str):  # một câu: không duyệt từng ký tự
+            texts = [texts]
         X = self._transform(texts)
         return pd.DataFrame({a: list(self.classifiers[a].predict(X)) for a in ASPECTS})
 
