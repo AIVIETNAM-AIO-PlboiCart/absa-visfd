@@ -27,7 +27,7 @@ from tqdm import tqdm
 from transformers import AutoTokenizer
 
 from evaluate import align, compute_metrics
-from src.common.config import get_path
+from src.common.config import get_path, get_setting
 from src.common.console import setup_console
 from src.common.io import write_pred
 from src.common.labels import ASPECTS
@@ -371,6 +371,11 @@ def _validate_resume_checkpoint(ckpt: dict, args: argparse.Namespace) -> None:
             f"Checkpoint dùng backbone '{cfg.get('backbone_name')}', "
             f"không khớp với --backbone '{args.backbone}'."
         )
+    if cfg.get("backbone_revision") != args.backbone_revision:
+        raise ValueError(
+            f"Checkpoint dùng backbone_revision={cfg.get('backbone_revision')!r}, "
+            f"không khớp với --backbone_revision={args.backbone_revision!r}."
+        )
     if bool(cfg.get("use_raw_text", False)) != bool(args.raw_text):
         raise ValueError(
             f"Checkpoint dùng raw_text={cfg.get('use_raw_text')}, "
@@ -444,7 +449,10 @@ def run_training(
     )
 
     if tokenizer is None:
-        tokenizer = AutoTokenizer.from_pretrained(args.backbone)
+        tokenizer_kwargs = (
+            {"revision": args.backbone_revision} if args.backbone_revision else {}
+        )
+        tokenizer = AutoTokenizer.from_pretrained(args.backbone, **tokenizer_kwargs)
 
     collate_fn = make_collate_fn(tokenizer, max_length=args.max_length)
     train_ds = ABSADataset(train_df, text_col=train_text_col, has_labels=True)
@@ -484,6 +492,7 @@ def run_training(
     model = build_model(
         model_type=args.model,
         backbone_name=args.backbone,
+        backbone_revision=args.backbone_revision,
         num_aspects=len(ASPECTS),
         d_model=args.d_model,
         num_heads=args.num_heads,
@@ -507,6 +516,7 @@ def run_training(
 
     model_config = {
         "backbone_name": args.backbone,
+        "backbone_revision": args.backbone_revision,
         "num_aspects": len(ASPECTS),
         "d_model": args.d_model,
         "num_heads": args.num_heads,
@@ -776,6 +786,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Huấn luyện 4 model ABSA (BiLSTM, M1, M3, M6)")
     p.add_argument("--model", required=True, choices=["bilstm", "m1", "m3", "m6"], help="Kiến trúc model")
     p.add_argument("--backbone", default=DEFAULT_BACKBONE, help="Tên/đường dẫn checkpoint HF")
+    p.add_argument(
+        "--backbone_revision",
+        default=get_setting("hf_backbone_revision") or None,
+        help="Revision/tag của backbone BamiBERT; bỏ trống để dùng mặc định của Hub",
+    )
     p.add_argument("--output_dir", default=None, help="Thư mục lưu checkpoint và history")
     p.add_argument("--epochs", type=int, default=30)
     p.add_argument("--batch_size", type=int, default=16)

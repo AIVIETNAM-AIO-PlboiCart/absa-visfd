@@ -40,7 +40,7 @@ Mục đích phụ: repo đủ gọn gàng và chuyên nghiệp để đưa vào
 **Mục tiêu**
 - Người mới dùng Git vẫn làm theo được, có hướng dẫn từng lệnh.
 - Mỗi thành viên làm trong thư mục riêng, hạn chế conflict.
-- Kết quả của 4 phương pháp (rule-based, TF-IDF, PhoBERT, LLM) được chấm bằng cùng một script, cùng format, cùng tập dữ liệu.
+- Kết quả của 4 nhóm phương pháp (rule-based, TF-IDF, BamiBERT, LLM) được chấm bằng cùng một script, cùng format, cùng tập dữ liệu.
 - Ai clone repo về cũng tái tạo được dữ liệu và kết quả.
 
 **Không làm (trong giai đoạn này)**
@@ -60,8 +60,8 @@ Mục đích phụ: repo đủ gọn gàng và chuyên nghiệp để đưa vào
 - **Môi trường chạy code chưa xác định** (máy cá nhân hay Colab/Kaggle). Thiết kế phải chạy được ở cả hai.
 - **License của UIT-ViSFD chưa rõ** (SEACrowd ghi UNKNOWN), nên không phân phối lại dữ liệu qua repo.
 - **Bản UIT-ViSFD trên Hugging Face (`visolex/ViSFD`) gộp train/dev/test vào một split**, phân biệt bằng cột `type`.
-- **PhoBERT cần văn bản đã tách từ.** Bước tách từ lúc suy luận phải giống hệt lúc train.
-- **Checkpoint PhoBERT nặng khoảng 500MB**, không đưa được vào Git.
+- **BamiBERT nhận văn bản thô và tự token hóa**, không cần tách từ ngoài. Quy tắc chuẩn hóa trước tokenizer lúc suy luận phải giống hệt lúc train.
+- **Checkpoint BamiBERT và các artifact fine-tune không đưa vào Git**, lưu ở thư mục local bị ignore hoặc Hugging Face Hub.
 - **LLM chỉ chạy trên 200–300 mẫu test** vì chi phí.
 - **Không ai được dùng tập test để tuning.**
 
@@ -109,12 +109,12 @@ absa-visfd/
 │   ├── preprocessing/           # A (dùng chung cho C và D)
 │   ├── rule_based/              # A
 │   ├── tfidf/                   # B
-│   ├── phobert/                 # C (model.py chứa class model, D import lại)
+│   ├── phobert/                 # C: BamiBERT (giữ tên thư mục để tương thích)
 │   ├── llm/                     # D (prompts/ nằm trong đây)
 │   └── api/                     # D (FastAPI)
 ├── demo/                        # D (Streamlit/Gradio)
 ├── notebooks/                   # eda.ipynb (A), insight.ipynb (B), colab_*.ipynb (notebook mỏng)
-├── predictions/                 # pred_rule.csv, pred_tfidf.csv, pred_phobert.csv, pred_llm.csv
+├── predictions/                 # pred_rule.csv, pred_tfidf.csv, pred_bamibert_<model>.csv, pred_llm.csv
 ├── results/                     # output của evaluate.py
 ├── models/                      # cache cục bộ, KHÔNG commit
 ├── tests/
@@ -129,7 +129,7 @@ absa-visfd/
 | `src/common/`, `evaluate.py`, `configs/`, `docs/`, `scripts/`, `tests/` | Leader |
 | `src/preprocessing/`, `src/rule_based/`, `notebooks/eda.ipynb` | A |
 | `src/tfidf/`, `notebooks/insight.ipynb` | B |
-| `src/phobert/` | C |
+| `src/phobert/` | C (BamiBERT) |
 | `src/llm/`, `src/api/`, `demo/` | D |
 
 **`.gitignore` phải chặn:** `data/raw/`, `data/processed/`, `models/`, `.env`, `__pycache__/`, `.ipynb_checkpoints/`, các file `*.bin`, `*.safetensors`, `*.pt`.
@@ -151,7 +151,7 @@ absa-visfd/
 
 **Quy tắc đặt tên nhánh:** `<loại>/<người>-<việc>`. Ví dụ:
 - `feat/a-preprocessing`
-- `feat/c-phobert-multitask`
+- `feat/c-bamibert-multitask`
 - `fix/b-tfidf-ngram`
 - `docs/leader-format-spec`
 
@@ -225,14 +225,15 @@ id,SCREEN,CAMERA,FEATURES,BATTERY,PERFORMANCE,STORAGE,DESIGN,PRICE,GENERAL,SER&A
 3. Chuyển nhãn theo mục 5.3, sinh id, ghi ra 3 file `gold_*.csv`.
 4. In thống kê ngắn: số nhãn của từng khía cạnh, số bình luận chỉ có OTHERS.
 
-Script chỉ sinh dữ liệu gold với text **gốc**. Bước tiền xử lý (teencode, tách từ) thuộc module của A, đặt ở `src/preprocessing/`, và **không ghi đè lên file gold**.
+Script chỉ sinh dữ liệu gold với text **gốc**. Bước tiền xử lý (teencode, chuẩn hóa dấu và các quy tắc text_norm) thuộc module của A, đặt ở `src/preprocessing/`, và **không ghi đè lên file gold**. BamiBERT không dùng bước tách từ ngoài.
 
 ### 5.5 Model trên Hugging Face Hub [Đã chốt dùng HF; chi tiết là Đề xuất]
 
 - Tạo một **HF organization** cho nhóm, add cả 5 người. Repo model để **private**.
 - C push checkpoint và gắn tag phiên bản (`v0.1`, `v1.0`, ...). Code đọc model **luôn ghim theo tag** (`revision="v1.0"`), không đọc bản mới nhất.
-- Class model multi-task đặt ở `src/phobert/model.py`, kế thừa `PyTorchModelHubMixin` để push/load được cả 10 head. Cấm dùng `AutoModel.from_pretrained` trơn, vì cách này sẽ nạp head ngẫu nhiên mà không báo lỗi.
-- Tokenizer push cùng repo model. Bước tách từ dùng chung module ở `src/preprocessing/`.
+- Backbone chuẩn là `Qualcomm-AI-Research/BamiBERT`; code dùng `AutoModel` làm encoder và các head ABSA trong `src/phobert/models.py`.
+- Tokenizer BamiBERT phải được lưu cùng checkpoint fine-tune. Không commit checkpoint vào Git; khi publish lên Hugging Face Hub phải ghim repo/tag/revision trong `configs/paths.yaml`.
+- BamiBERT nhận raw input, nhưng mọi đường chạy train/inference vẫn phải dùng chung `src/preprocessing/` trước khi gọi tokenizer.
 - Token để trong `.env` (`HF_TOKEN=...`), đọc bằng `python-dotenv`. `.env.example` liệt kê các biến cần có, không chứa giá trị thật.
 - Tên repo model và tag đang dùng ghi trong `configs/paths.yaml`.
 

@@ -42,7 +42,7 @@ id,text,n_star,has_others,SCREEN,CAMERA,FEATURES,BATTERY,PERFORMANCE,STORAGE,DES
 id,SCREEN,CAMERA,FEATURES,BATTERY,PERFORMANCE,STORAGE,DESIGN,PRICE,GENERAL,SER&ACC
 ```
 
-`<split>` là `val` hoặc `test`, ví dụ `pred_tfidf_val.csv`, `pred_phobert_test.csv`. Xem thêm `predictions/README.md`.
+`<split>` là `val` hoặc `test`, ví dụ `pred_tfidf_val.csv`, `pred_bamibert_m6_test.csv`. Xem thêm `predictions/README.md`.
 
 Ví dụ với bình luận "Máy chạy mượt, pin trâu nhưng camera chụp đêm tệ, giá hơi chát":
 
@@ -63,7 +63,7 @@ test_00001,none,negative,none,positive,positive,none,none,negative,none,none
 | # | Vấn đề | Ai cung cấp số liệu / đề xuất | Ai chốt | Trạng thái |
 |---|---|---|---|---|
 | 1 | Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận | A đếm số trường hợp (in ra khi chạy `download_data.py`) | Leader | Chờ số liệu |
-| 2 | Bộ tách từ cho PhoBERT (`py_vncorenlp`/VnCoreNLP hay `underthesea`) | A và C cùng thử | A + C, báo Leader | Chờ A và C |
+| 2 | Backbone và tokenizer cho model ngôn ngữ | C đề xuất BamiBERT | C + Leader | ✅ Dùng `Qualcomm-AI-Research/BamiBERT`; không cần tách từ ngoài |
 | 3 | Quy tắc chuẩn hóa teencode và dấu | A | A, báo C | ✅ Đã chốt, xem mục 7 |
 
 Khi chốt xong: sửa bảng này, ghi quy tắc vào mục tương ứng, rồi cập nhật `requirements.txt` nếu có thêm thư viện.
@@ -83,4 +83,4 @@ Code: `src/preprocessing/` (chủ thư mục: A). Chi tiết từng luật: [`sr
   4. Teencode và viết tắt theo từ điển `DEFAULT_TEENCODE_MAP`, kèm luật theo ngữ cảnh cho từ nhiều nghĩa (`bt`, `kh`, `ch`, `m`, `t`, `h`, `v`...).
      Từ điển chỉ xây từ tập **train**; lỗi chính tả chỉ sửa khi xuất hiện ≥ 8 lần trong train và chỉ có một nghĩa.
 - **Không làm:** khôi phục dấu (chỉ 3/7.786 bình luận train không có dấu), bỏ emoji, bỏ dấu câu, bỏ từ dừng.
-- **Tách từ:** chưa có, chờ quyết định #2. `preprocess_text(text, segment=True)` hiện báo `NotImplementedError`.
+- **Tách từ:** không thuộc pipeline BamiBERT. BamiBERT nhận văn bản thô và tự token hóa; train và inference phải dùng cùng quy tắc `preprocess_text`/`text_norm`, sau đó cùng tokenizer BamiBERT. Hàm `segment_text` chỉ còn là API tương thích cũ, không được gọi bởi pipeline model.

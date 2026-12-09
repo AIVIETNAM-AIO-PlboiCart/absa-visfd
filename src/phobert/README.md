@@ -9,6 +9,12 @@ Triển khai 4 mô hình ABSA (dùng chung tokenizer BamiBERT, không cần tác
 - `m3`: BamiBERT Aspect-Conditioned Cross-Attention (10 learnable queries, `d_model=256`, `4 heads`)
 - `m6`: BamiBERT Aspect-Opinion Binding + Weighted MIL trên từng token evidence
 
+Backbone mặc định là `Qualcomm-AI-Research/BamiBERT`; có thể đổi bằng
+`--backbone` và ghim bằng `--backbone_revision` (mặc định đọc từ
+`configs/paths.yaml`). Train và predict dùng cùng `src/preprocessing/` trước
+khi gọi tokenizer. Môi trường phải dùng phiên bản `transformers` đã kiểm
+chứng với BamiBERT theo `requirements.txt`.
+
 ## 1. Huấn luyện (có Early Stopping & Resume)
 
 Chuẩn bị dữ liệu trước (nếu chưa có):

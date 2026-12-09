@@ -79,6 +79,7 @@ def run_prediction(
     model_type = ckpt["model_type"]
     cfg = ckpt.get("model_config", {})
     backbone_name = cfg.get("backbone_name", DEFAULT_BACKBONE)
+    backbone_revision = cfg.get("backbone_revision")
     num_aspects = int(cfg.get("num_aspects", len(ASPECTS)))
     d_model = int(cfg.get("d_model", 256))
     num_heads = int(cfg.get("num_heads", 4))
@@ -97,16 +98,27 @@ def run_prediction(
     if tokenizer is None:
         local_tok_dir = ckpt_path.parent / "tokenizer"
         tok_source = local_tok_dir if local_tok_dir.exists() else backbone_name
-        tokenizer = AutoTokenizer.from_pretrained(tok_source)
+        tokenizer_kwargs = (
+            {"revision": backbone_revision}
+            if backbone_revision and tok_source == backbone_name
+            else {}
+        )
+        tokenizer = AutoTokenizer.from_pretrained(tok_source, **tokenizer_kwargs)
 
     if model_type != "bilstm" and encoder_config is None:
         local_cfg_dir = ckpt_path.parent / "encoder_config"
         cfg_source = local_cfg_dir if local_cfg_dir.exists() else backbone_name
-        encoder_config = AutoConfig.from_pretrained(cfg_source)
+        config_kwargs = (
+            {"revision": backbone_revision}
+            if backbone_revision and cfg_source == backbone_name
+            else {}
+        )
+        encoder_config = AutoConfig.from_pretrained(cfg_source, **config_kwargs)
 
     model = build_model(
         model_type=model_type,
         backbone_name=backbone_name,
+        backbone_revision=backbone_revision,
         num_aspects=num_aspects,
         d_model=d_model,
         num_heads=num_heads,

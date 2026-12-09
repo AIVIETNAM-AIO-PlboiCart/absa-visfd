@@ -43,10 +43,10 @@ Output: {Hiệu năng: tích cực, Pin: tích cực, Camera: tiêu cực, Giá:
 
 ## 5. Các nhiệm vụ chính
 
-1. **Khảo sát và chuẩn bị dữ liệu:** tìm hiểu bộ UIT-ViSFD, thống kê phân bố khía cạnh và nhãn, rồi tiền xử lý văn bản (chuẩn hóa teencode, dấu, tách từ).
+1. **Khảo sát và chuẩn bị dữ liệu:** tìm hiểu bộ UIT-ViSFD, thống kê phân bố khía cạnh và nhãn, rồi tiền xử lý văn bản (chuẩn hóa teencode và dấu) cho tokenizer BamiBERT.
 2. **Xây dựng baseline rule-based:** dùng từ điển từ khóa khía cạnh kết hợp sentiment lexicon.
 3. **Xây dựng baseline học máy:** TF-IDF kết hợp Logistic Regression/SVM.
-4. **Fine-tune mô hình ngôn ngữ tiền huấn luyện:** PhoBERT hoặc ViSoBERT, thiết kế theo kiến trúc multi-task cho hai tác vụ phát hiện khía cạnh và phân loại cảm xúc.
+4. **Fine-tune mô hình ngôn ngữ tiền huấn luyện:** BamiBERT, thiết kế theo kiến trúc multi-task cho hai tác vụ phát hiện khía cạnh và phân loại cảm xúc.
 5. **Thực nghiệm với LLM:** zero-shot/few-shot prompting, làm mốc so sánh.
 6. **Đánh giá và so sánh:** dùng Precision, Recall, Micro/Macro-F1 trên tập test, kèm so sánh độ trễ và chi phí giữa các phương pháp.
 7. **Phân tích lỗi:** phân loại các trường hợp mô hình dự đoán sai và tìm nguyên nhân.
@@ -61,23 +61,23 @@ Output: {Hiệu năng: tích cực, Pin: tích cực, Camera: tiêu cực, Giá:
 | | | Chốt format file dự đoán và danh sách nhãn chung | Tài liệu quy ước format |
 | | | Viết `evaluate.py`: kiểm tra format, tính Aspect/Sentiment/Joint F1, xuất bảng kết quả và file lỗi | `evaluate.py` |
 | | | Review code và merge pull request của các thành viên | — |
-| | | Hỗ trợ C fine-tune PhoBERT (thiết kế kiến trúc, tuning) | — |
+| | | Hỗ trợ C fine-tune BamiBERT (thiết kế kiến trúc, tuning) | — |
 | | | Tổng hợp bảng so sánh các phương pháp | Bảng kết quả cuối |
 | | | Đưa ra template báo cáo, ghép báo cáo và làm slide | Báo cáo + slide |
 | **A** | Dữ liệu & Rule-based | Tải UIT-ViSFD, chuyển nhãn JSON sang format chung | `gold_train/val/test.csv` |
 | | | EDA: phân bố khía cạnh, phân bố nhãn, độ dài review, mất cân bằng nhãn | Notebook EDA + biểu đồ |
-| | | Tiền xử lý: chuẩn hóa teencode/viết tắt, xử lý dấu, tách từ (thống nhất với C) | Module tiền xử lý + dữ liệu sạch |
+| | | Tiền xử lý: chuẩn hóa teencode/viết tắt và xử lý dấu (thống nhất với C) | Module tiền xử lý + dữ liệu sạch |
 | | | Xây dựng baseline rule-based: từ điển từ khóa khía cạnh + sentiment lexicon + xử lý phủ định đơn giản | `pred_rule.csv` + code |
 | **B** | ML cổ điển & Insight | Xây dựng baseline TF-IDF + Logistic Regression/SVM, mỗi khía cạnh một classifier | `pred_tfidf.csv` + code |
 | | | Thử một vài cấu hình (n-gram, có/không tiền xử lý) và ghi lại kết quả | Bảng thử nghiệm |
 | | | Phân tích insight: khía cạnh nào kéo số sao xuống, review điểm cao nhưng vẫn có phàn nàn | Notebook insight + biểu đồ |
-| **C** | PhoBERT | Dựng pipeline fine-tune PhoBERT/ViSoBERT (multi-task cho từng khía cạnh) | Code training |
+| **C** | BamiBERT | Dựng pipeline fine-tune BamiBERT (multi-task cho từng khía cạnh) | Code training |
 | | | Huấn luyện và tuning trên tập validation, lưu checkpoint | Model tốt nhất |
-| | | Chạy dự đoán trên tập test | `pred_phobert.csv` |
+| | | Chạy dự đoán trên tập test | `pred_bamibert_<model>.csv` |
 | | | Ghi lại cấu hình, thời gian train, độ trễ khi dự đoán | Bảng cấu hình + thông số |
 | **D** | LLM & Demo | Thiết kế prompt zero-shot/few-shot cho bài toán ABSA | Bộ prompt |
 | | | Chạy LLM trên 200–300 mẫu test, chuyển câu trả lời về format chung | `pred_llm.csv` |
-| | | Đo độ trễ và ước tính chi phí của LLM so với PhoBERT | Bảng so sánh chi phí |
+| | | Đo độ trễ và ước tính chi phí của LLM so với BamiBERT | Bảng so sánh chi phí |
 | | | Xây API (FastAPI) và giao diện demo (Streamlit/Gradio) với model tốt nhất | API + demo chạy được |
 | **Cả nhóm** | Việc chung | Error analysis: mỗi người phân tích 10–15 mẫu sai ngẫu nhiên theo khía cạnh được chia, ghi vào sheet chung | Sheet error analysis |
 | | | Viết phần báo cáo về phần việc của mình theo template | Phần báo cáo cá nhân |
@@ -86,6 +86,6 @@ Output: {Hiệu năng: tích cực, Pin: tích cực, Camera: tiêu cực, Giá:
 ### Lưu ý về thứ tự phụ thuộc
 
 - Dữ liệu sạch (A) và `evaluate.py` (Leader) phải xong **trước tiên**, vì B, C, D đều phụ thuộc vào hai phần này.
-- A và C cần **thống nhất cách tách từ ngay từ đầu**, vì PhoBERT yêu cầu văn bản đã tách từ.
+- A và C cần **thống nhất quy tắc chuẩn hóa và tokenizer ngay từ đầu**. BamiBERT nhận văn bản thô, không yêu cầu tách từ ngoài; train và inference vẫn phải dùng cùng `src/preprocessing/`.
 - Phần demo của D cần chờ C có model tốt nhất.
 - **Không ai dùng tập test để tuning.** Tập test chỉ dùng cho lần đánh giá cuối cùng.

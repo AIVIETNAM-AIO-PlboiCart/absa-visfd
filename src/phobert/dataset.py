@@ -8,12 +8,12 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset
 
-from src.common.config import get_path
+from src.common.config import get_path, get_setting
 from src.common.io import FormatError, read_gold
 from src.common.labels import ASPECTS, NONE, PRED_COLUMNS, SENTIMENTS
 from src.preprocessing import preprocess_dataframe, read_preprocessed
 
-DEFAULT_BACKBONE = "Qualcomm-AI-Research/BamiBERT"
+DEFAULT_BACKBONE = get_setting("hf_backbone", "Qualcomm-AI-Research/BamiBERT")
 
 # 0: none, 1: positive, 2: negative, 3: neutral
 LABEL2ID: dict[str, int] = {

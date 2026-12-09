@@ -15,7 +15,7 @@ So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 |---|---|---|
 | Rule-based (từ khóa + lexicon) | `src/rule_based/` | `pred_rule_val.csv` / `pred_rule_test.csv` |
 | TF-IDF + LR/SVM | `src/tfidf/` | `pred_tfidf_val.csv` / `pred_tfidf_test.csv` |
-| PhoBERT/ViSoBERT multi-task | `src/phobert/` | `pred_phobert_val.csv` / `pred_phobert_test.csv` |
+| BamiBERT multi-task (BiLSTM + M1/M3/M6) | `src/phobert/` | `pred_bamibert_<model>_val.csv` / `pred_bamibert_<model>_test.csv` |
 | LLM zero/few-shot | `src/llm/` | `pred_llm_<kiểu>_val.csv` / `pred_llm_<kiểu>_test.csv` |
 
 ## Trạng thái dự án
@@ -28,18 +28,18 @@ So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 | `scripts/download_data.py` → `gold_*.csv` | ✅ Xong | A |
 | EDA (`notebooks/01_eda.ipynb`) | ✅ Xong | A |
 | Tiền xử lý: chuẩn hóa (`src/preprocessing/`) | ✅ Xong ([`format_spec.md`](docs/format_spec.md) mục 7) | A |
-| Tiền xử lý: **tách từ** | ⏳ Chờ A và C chốt bộ tách từ (`format_spec.md` mục 6, #2) | A + C |
+| Tiền xử lý: chuẩn hóa cho BamiBERT | ✅ Xong; không dùng bộ tách từ ngoài | A + C |
 | Rule-based | Chưa bắt đầu | A |
 | TF-IDF + LR/SVM | ⏳ Đang làm (nhánh `feat/b-tfidf-baseline`, chưa merge) | B |
-| PhoBERT/ViSoBERT | Chưa bắt đầu (PhoBERT cần tách từ) | C |
+| BamiBERT | ✅ Đã có BiLSTM và các model M1/M3/M6 | C |
 | LLM, API, demo | Chưa bắt đầu | D |
 
 **Việc tiếp theo:**
 - mọi người: cài môi trường (mục bên dưới), chạy `pytest`, rồi sinh dữ liệu theo mục **Quy trình chạy** (bước 1 và 2);
 - đọc [`docs/format_spec.md`](docs/format_spec.md) và [`CONTRIBUTING.md`](CONTRIBUTING.md);
 - B, C, D: dùng cột `text_norm` (đọc bằng `src.preprocessing.read_preprocessed`), hoặc gọi `preprocess_text` trong code;
-- C và A: thống nhất bộ tách từ (`format_spec.md` mục 6, #2);
-- C và D: tạo token Hugging Face theo [`docs/huggingface.md`](docs/huggingface.md).
+- C: dùng backbone/tokenizer `Qualcomm-AI-Research/BamiBERT` theo [`docs/huggingface.md`](docs/huggingface.md);
+- C và D: ghi lại revision của backbone và checkpoint fine-tune trước khi tích hợp.
 
 ## Cài đặt
 
@@ -158,7 +158,7 @@ absa-visfd/
 │   ├── preprocessing/         # A
 │   ├── rule_based/            # A
 │   ├── tfidf/                 # B
-│   ├── phobert/               # C
+│   ├── phobert/               # C: BamiBERT (giữ tên thư mục để tương thích)
 │   ├── llm/                   # D
 │   └── api/                   # D
 ├── demo/                      # D
@@ -176,7 +176,7 @@ Mỗi thư mục trong `src/` có README ghi **chủ thư mục**. Muốn sửa 
 
 - **Không dùng tập test để tuning.** Chỉ chấm test một lần vào cuối dự án (Leader chạy).
 - Nhãn import từ `src/common/labels.py`, không tự gõ lại. Format: [`docs/format_spec.md`](docs/format_spec.md).
-- Không commit dữ liệu, model, `.env`, `results/`. Model lưu trên Hugging Face Hub, ghim theo tag ([`docs/huggingface.md`](docs/huggingface.md)).
+- Không commit dữ liệu, model, `.env`, `results/`. Checkpoint BamiBERT ABSA lưu trên Hugging Face Hub và ghim theo tag ([`docs/huggingface.md`](docs/huggingface.md)).
 - Script in tiếng Việt thì gọi `src.common.console.setup_console()` ở đầu `main()` (tránh lỗi console Windows).
 - Quy trình Git: xem [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -187,5 +187,5 @@ Mỗi thư mục trong `src/` có README ghi **chủ thư mục**. Muốn sửa 
 | Leader | Điều phối, `evaluate.py`, tích hợp, báo cáo |
 | A | Dữ liệu, EDA, tiền xử lý, rule-based |
 | B | TF-IDF + LR/SVM, phân tích insight |
-| C | Fine-tune PhoBERT/ViSoBERT |
+| C | Fine-tune BamiBERT |
 | D | LLM, API + demo |

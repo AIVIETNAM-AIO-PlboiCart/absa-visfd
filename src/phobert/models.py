@@ -16,7 +16,7 @@ from src.common.labels import ASPECTS
 from src.phobert.dataset import DEFAULT_BACKBONE
 
 
-def _load_encoder(backbone_name: str, encoder_config=None) -> nn.Module:
+def _load_encoder(backbone_name: str, encoder_revision: str | None = None, encoder_config=None) -> nn.Module:
     """Tải encoder BamiBERT (hoặc khởi tạo từ config có sẵn để tránh tải lại weights)."""
     if encoder_config is not None:
         try:
@@ -24,10 +24,15 @@ def _load_encoder(backbone_name: str, encoder_config=None) -> nn.Module:
         except TypeError:
             return AutoModel.from_config(encoder_config)
 
+    pretrained_kwargs = {}
+    if encoder_revision:
+        pretrained_kwargs["revision"] = encoder_revision
     try:
-        return AutoModel.from_pretrained(backbone_name, add_pooling_layer=False)
+        return AutoModel.from_pretrained(
+            backbone_name, add_pooling_layer=False, **pretrained_kwargs
+        )
     except TypeError:
-        return AutoModel.from_pretrained(backbone_name)
+        return AutoModel.from_pretrained(backbone_name, **pretrained_kwargs)
 
 
 def combine_aspect_sentiment_log_probs(
@@ -64,13 +69,16 @@ class M1Model(nn.Module):
     def __init__(
         self,
         backbone_name: str = DEFAULT_BACKBONE,
+        backbone_revision: str | None = None,
         num_aspects: int = len(ASPECTS),
         dropout: float = 0.1,
         encoder_config=None,
     ) -> None:
         super().__init__()
         self.num_aspects = num_aspects
-        self.encoder = _load_encoder(backbone_name, encoder_config=encoder_config)
+        self.encoder = _load_encoder(
+            backbone_name, encoder_revision=backbone_revision, encoder_config=encoder_config
+        )
         hidden_size = self.encoder.config.hidden_size
 
         self.dropout = nn.Dropout(dropout)
@@ -108,6 +116,7 @@ class M3Model(nn.Module):
     def __init__(
         self,
         backbone_name: str = DEFAULT_BACKBONE,
+        backbone_revision: str | None = None,
         num_aspects: int = len(ASPECTS),
         d_model: int = 256,
         num_heads: int = 4,
@@ -117,7 +126,9 @@ class M3Model(nn.Module):
         super().__init__()
         self.num_aspects = num_aspects
         self.d_model = d_model
-        self.encoder = _load_encoder(backbone_name, encoder_config=encoder_config)
+        self.encoder = _load_encoder(
+            backbone_name, encoder_revision=backbone_revision, encoder_config=encoder_config
+        )
         hidden_size = self.encoder.config.hidden_size
 
         self.token_proj = nn.Sequential(
@@ -187,6 +198,7 @@ class M6Model(nn.Module):
     def __init__(
         self,
         backbone_name: str = DEFAULT_BACKBONE,
+        backbone_revision: str | None = None,
         num_aspects: int = len(ASPECTS),
         d_model: int = 256,
         num_heads: int = 4,
@@ -196,7 +208,9 @@ class M6Model(nn.Module):
         super().__init__()
         self.num_aspects = num_aspects
         self.d_model = d_model
-        self.encoder = _load_encoder(backbone_name, encoder_config=encoder_config)
+        self.encoder = _load_encoder(
+            backbone_name, encoder_revision=backbone_revision, encoder_config=encoder_config
+        )
         hidden_size = self.encoder.config.hidden_size
 
         self.token_proj = nn.Sequential(
@@ -375,6 +389,7 @@ class BiLSTMModel(nn.Module):
 def build_model(
     model_type: str,
     backbone_name: str = DEFAULT_BACKBONE,
+    backbone_revision: str | None = None,
     num_aspects: int = len(ASPECTS),
     d_model: int = 256,
     num_heads: int = 4,
@@ -400,6 +415,7 @@ def build_model(
     if key == "m1":
         return M1Model(
             backbone_name=backbone_name,
+            backbone_revision=backbone_revision,
             num_aspects=num_aspects,
             dropout=dropout,
             encoder_config=encoder_config,
@@ -407,6 +423,7 @@ def build_model(
     if key == "m3":
         return M3Model(
             backbone_name=backbone_name,
+            backbone_revision=backbone_revision,
             num_aspects=num_aspects,
             d_model=d_model,
             num_heads=num_heads,
@@ -416,6 +433,7 @@ def build_model(
     if key == "m6":
         return M6Model(
             backbone_name=backbone_name,
+            backbone_revision=backbone_revision,
             num_aspects=num_aspects,
             d_model=d_model,
             num_heads=num_heads,
