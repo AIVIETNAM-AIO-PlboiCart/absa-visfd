@@ -1,8 +1,8 @@
 """Tiền xử lý văn bản bình luận tiếng Việt (module duy nhất của nhóm: B, C, D đều import từ đây).
 
 Người viết: A.
-- Cột `text` của gold luôn là văn bản GỐC; module chỉ thêm cột `text_norm` (và `text_segmented`
-  khi bộ tách từ được chọn, quyết định #2 trong docs/format_spec.md).
+- Cột `text` của gold luôn là văn bản GỐC; module chỉ thêm cột `text_norm`.
+- BamiBERT nhận văn bản thô và tự token hóa, nên pipeline không có bước tách từ ngoài.
 - Lúc train và lúc suy luận (API/demo) phải gọi CÙNG hàm `preprocess_text`.
 """
 from __future__ import annotations
@@ -211,13 +211,13 @@ def normalize_text(
 
 
 def segment_text(text: str) -> str:
-    """Chỗ để trống cho bộ tách từ tiếng Việt (chưa viết).
+    """API tương thích cũ; không được dùng bởi pipeline BamiBERT.
 
-    Thay phần này sau khi A và C thống nhất bộ tách từ và thư viện đi kèm (quyết định #2).
-    Cố ý báo lỗi để văn bản CHƯA tách từ không bị nhầm là đầu vào sẵn sàng cho PhoBERT.
+    BamiBERT nhận văn bản thô và tự token hóa. Giữ hàm này để các caller cũ
+    nhận lỗi rõ ràng thay vì vô tình dùng một bộ tách từ chưa được phê duyệt.
     """
     raise NotImplementedError(
-        "Chưa viết bộ tách từ: chờ A và C thống nhất công cụ (quyết định #2)."
+        "BamiBERT không dùng tách từ ngoài; segment_text chỉ là API tương thích cũ."
     )
 
 
@@ -230,8 +230,8 @@ def preprocess_text(
 ) -> str:
     """Điểm vào duy nhất để xử lý MỘT bình luận: dùng cho dữ liệu train, API và demo.
 
-    segment=False -> văn bản đã chuẩn hóa (TF-IDF, ViSoBERT, rule-based).
-    segment=True  -> chuẩn hóa rồi tách từ (PhoBERT); báo lỗi cho tới khi segment_text được viết.
+    segment=False -> văn bản đã chuẩn hóa cho TF-IDF, BamiBERT, rule-based, API và demo.
+    segment=True  -> API tương thích cũ; không dùng trong pipeline BamiBERT.
     """
     value = normalize_text(text, teencode_map=teencode_map, collapse_repeats=collapse_repeats)
     return segment_text(value) if segment else value

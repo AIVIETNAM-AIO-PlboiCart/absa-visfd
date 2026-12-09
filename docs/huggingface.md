@@ -1,73 +1,110 @@
-# Hugging Face Hub: lưu và tải model
+# Hugging Face Hub: BamiBERT ABSA
 
-Nguyên tắc: **code lên GitHub, model lên Hugging Face Hub.** Không commit checkpoint vào Git.
+Nguyên tắc: **code lên GitHub, checkpoint lên Hugging Face Hub**. Không commit
+checkpoint, tokenizer cache hoặc file model lớn vào Git.
 
-- Organization của nhóm: `absa-visfd-team`
-- Repo model PhoBERT: `absa-visfd-team/phobert-absa-visfd` (private), cấu hình ở `configs/paths.yaml`
+## 1. Backbone và artifact của dự án
 
-## 1. Quyền (Leader đã cài)
+- Backbone/tokenizer chuẩn: [`Qualcomm-AI-Research/BamiBERT`](https://huggingface.co/Qualcomm-AI-Research/BamiBERT).
+- BamiBERT nhận văn bản thô và tự token hóa; pipeline không dùng bộ tách từ
+  tiếng Việt bên ngoài.
+- Các model ABSA của dự án gồm `bilstm`, `m1`, `m3`, `m6`. `m1`, `m3`, `m6`
+  fine-tune encoder BamiBERT; `bilstm` dùng cùng tokenizer nhưng embedding
+  được train từ đầu.
+- Repo checkpoint fine-tune của nhóm và revision được khai báo trong
+  `configs/paths.yaml` bằng `hf_model_repo` và `hf_model_revision`.
 
-| Người | Quyền trong organization | Dùng để |
-|---|---|---|
-| Leader | admin | quản lý organization |
-| C | write | đẩy checkpoint, gắn tag |
-| D | read | tải model về làm API/demo |
-| A, B | read (B được nâng lên write nếu cần đẩy model TF-IDF) | — |
+BamiBERT được phát hành cho mục đích nghiên cứu/giáo dục theo BSD 3-Clause
+Clear và Qualcomm Responsible AI License. Khi dùng cho báo cáo, ghi citation
+theo model card.
 
-## 2. Mỗi người tự tạo token (làm một lần)
+## 2. Môi trường
 
-1. Đăng nhập https://huggingface.co, bấm avatar → **Settings → Access Tokens → Create new token**.
-2. Chọn loại token: **Write** nếu bạn là C, **Read** với những người còn lại.
-3. Copy token vào file `.env` ở gốc repo (file này đã bị ignore, không bao giờ commit):
-   ```
+Model card hướng dẫn `transformers<=5.5.0`; `requirements.txt` phải giữ một
+phiên bản đã kiểm chứng trong khoảng tương thích đó. Không dùng bản mới hơn
+chưa được smoke test với tokenizer BamiBERT.
+
+## 3. Token và quyền truy cập
+
+1. Đăng nhập https://huggingface.co, vào **Settings → Access Tokens → Create
+   new token**.
+2. C dùng token loại **Write** nếu cần upload; các thành viên chỉ tải model
+   dùng token **Read**.
+3. Lưu token vào `.env` ở thư mục gốc:
+
+   ```text
    HF_TOKEN=hf_xxxxxxxxxxxxxxxx
    ```
-4. **Không** gửi token qua chat. Mỗi người dùng token của riêng mình. Lỡ để lộ token thì vào lại trang đó, bấm **Invalidate**, rồi tạo token mới.
 
-## 3. Kiểm tra truy cập
+Không gửi token qua chat và không commit `.env`.
 
-Kích hoạt venv rồi chạy:
+Kiểm tra token:
+
 ```bash
-python -c "from src.common.config import get_secret, get_setting; from huggingface_hub import HfApi; print(HfApi(token=get_secret('HF_TOKEN')).model_info(get_setting('hf_model_repo')).id)"
+python -c "from src.common.config import get_secret; from huggingface_hub import HfApi; print(HfApi(token=get_secret('HF_TOKEN')).whoami()['name'])"
 ```
 
-| Kết quả | Ý nghĩa |
-|---|---|
-| In ra `absa-visfd-team/phobert-absa-visfd` | Thành công |
-| `RuntimeError: Thiếu biến HF_TOKEN` | Chưa có `.env` hoặc chưa điền token |
-| `RepositoryNotFoundError` / 404 | Chưa được mời vào organization, hoặc chưa chấp nhận lời mời |
-| `401 Unauthorized` | Token sai hoặc đã bị vô hiệu |
+## 4. Train và artifact local
 
-## 4. Đẩy model lên (C)
+Chuẩn bị dữ liệu và chạy một model:
 
-- Class model đặt ở `src/phobert/model.py`, kế thừa `huggingface_hub.PyTorchModelHubMixin` để lưu và tải được cả 10 head.
-- **Không** dùng `AutoModel.from_pretrained` trơn, vì cách này nạp head ngẫu nhiên mà không báo lỗi.
-- Tokenizer đẩy lên cùng repo.
-- Mỗi bản dùng được thì gắn tag, và ghi trong message mã commit Git của code đã train:
+```bash
+python scripts/download_data.py
+python -m src.preprocessing
+python -m src.bamibert.train --model m6 --epochs 30 --patience 5
+```
+
+Mỗi run lưu trong `models/bamibert_<model>/`:
+
+- `best_model.pt`: checkpoint dùng để suy luận;
+- `last_checkpoint.pt`: checkpoint có optimizer/scheduler/RNG để resume;
+- `tokenizer/`: tokenizer đúng với run;
+- `encoder_config/`: config encoder để dựng model offline;
+- `history.json`: metric theo epoch.
+
+`best_model.pt` và `last_checkpoint.pt` là checkpoint PyTorch của code trong
+Git, không phải một class `PyTorchModelHubMixin`. Vì vậy khi upload, phải
+upload cả checkpoint, tokenizer, encoder config và commit code tương ứng.
+
+## 5. Upload checkpoint lên Hub
+
+Sau khi chọn model tốt nhất, upload nguyên thư mục artifact:
 
 ```python
 from huggingface_hub import HfApi
 from src.common.config import get_secret, get_setting
 
+api = HfApi(token=get_secret("HF_TOKEN"))
 repo = get_setting("hf_model_repo")
-model.push_to_hub(repo, token=get_secret("HF_TOKEN"))
-tokenizer.push_to_hub(repo, token=get_secret("HF_TOKEN"))
-HfApi(token=get_secret("HF_TOKEN")).create_tag(repo, tag="v0.1", tag_message="code: <git commit hash>")
-```
-
-Sau đó mở PR, cập nhật `hf_model_revision: "v0.1"` trong `configs/paths.yaml`.
-
-## 5. Tải model về (D, Leader)
-
-**Luôn ghim theo tag**, không đọc bản mới nhất:
-```python
-from src.common.config import get_secret, get_setting
-from src.phobert.model import <TenClassModel>
-
-model = <TenClassModel>.from_pretrained(
-    get_setting("hf_model_repo"),
-    revision=get_setting("hf_model_revision"),
-    token=get_secret("HF_TOKEN"),
+api.create_repo(repo_id=repo, repo_type="model", private=True, exist_ok=True)
+api.upload_folder(
+    repo_id=repo,
+    repo_type="model",
+    folder_path="models/bamibert_m6",
+    path_in_repo="m6",
+    commit_message="Upload BamiBERT ABSA m6 checkpoint",
 )
 ```
-Bước tiền xử lý và tách từ lúc suy luận phải gọi đúng module `src/preprocessing/` như lúc train.
+
+Tạo tag/revision sau khi upload và cập nhật `hf_model_revision` trong
+`configs/paths.yaml`. Revision phải gắn với commit code đã train và file
+`history.json` tương ứng.
+
+## 6. Tải artifact và suy luận
+
+Chạy trực tiếp từ repo đã cấu hình (mặc định là model `m6` và tag `v1.0`):
+
+```bash
+python -m src.bamibert.predict \
+  --repo_id absa-visfd-team/bamibert-absa-visfd \
+  --revision v1.0 \
+  --model m6 \
+  --split val
+```
+
+`predict.py` tự tải đúng thư mục checkpoint và tokenizer đi kèm. Script kiểm tra
+metadata `model_type`, `model_config`, `model_state_dict` trước khi chạy để phân
+biệt checkpoint fine-tune của dự án với backbone BamiBERT gốc. Có thể dùng
+`--checkpoint <path>/best_model.pt` cho artifact local. Cả hai cách phải dùng cùng
+`src/preprocessing/` như lúc train. Không dùng `main` hoặc model revision mới
+nhất nếu không có chủ ý đổi phiên bản.

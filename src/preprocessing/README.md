@@ -1,8 +1,8 @@
 # Tiền xử lý
 
-**Chủ thư mục:** A (thống nhất cách tách từ với C)
+**Chủ thư mục:** A (phối hợp với C về quy tắc chuẩn hóa đầu vào BamiBERT)
 
-Chuẩn hóa teencode/viết tắt, chữ kéo dài, Unicode; (sắp có) tách từ. Dùng chung cho rule-based, TF-IDF, PhoBERT, API và demo: **lúc suy luận phải gọi đúng module này** để văn bản giống hệt lúc train. Module KHÔNG ghi đè file gold.
+Chuẩn hóa teencode/viết tắt, chữ kéo dài và Unicode. Dùng chung cho rule-based, TF-IDF, BamiBERT, API và demo: **lúc suy luận phải gọi đúng module này** để văn bản giống hệt lúc train. BamiBERT nhận văn bản thô nên pipeline không dùng bước tách từ ngoài. Module KHÔNG ghi đè file gold.
 
 Muốn sửa thư mục này mà không phải chủ: mở PR và cần chủ thư mục đồng ý.
 
@@ -36,7 +36,7 @@ Mỗi file = **mọi cột của file gold** (`id, text, n_star, has_others`, 10
 
 Các file này **không commit** (`data/processed/` nằm trong `.gitignore`): mỗi người tự chạy lệnh trên. Sửa luật tiền xử lý xong thì chạy lại.
 
-Đọc file bằng `read_preprocessed` (**không dùng `pd.read_csv` trơn**; chỉ dùng cột `text_norm` làm đầu vào cho model):
+Đọc file bằng `read_preprocessed` (**không dùng `pd.read_csv` trơn**; dùng cột `text_norm` làm đầu vào cho BamiBERT tokenizer/model):
 
 ```python
 from src.common.config import get_path
@@ -70,12 +70,12 @@ Notebook: nhớ chạy ô import đầu tiên trong `notebooks/README.md` để 
 
 | Hàm | Đầu vào → đầu ra | Ai dùng |
 |---|---|---|
-| `preprocess_text(text, segment=False)` | 1 chuỗi → 1 chuỗi. **Điểm vào chính.** `segment=True` để tách từ (chưa có, xem dưới) | Mọi người, đặc biệt API/demo |
+| `preprocess_text(text, segment=False)` | 1 chuỗi → 1 chuỗi. **Điểm vào chính.** Với BamiBERT giữ `segment=False`; không tách từ ngoài | Mọi người, đặc biệt API/demo |
 | `preprocess_dataframe(df, text_col="text")` | DataFrame → bản sao + cột `text_norm` | B, C, A |
 | `normalize_text(text, teencode_map=None, collapse_repeats=True)` | 1 chuỗi → 1 chuỗi; có tùy chọn để thử cấu hình | B khi so sánh có/không tiền xử lý |
 | `read_preprocessed(path)` | Đọc `preprocessed_*.csv` có kiểm tra format (như `read_gold`, nhưng có cột `text_norm`) | B, C, D |
 | `write_preprocessed_splits(gold_dir, out_dir)` | Sinh các file `preprocessed_*.csv` (cách 1 gọi hàm này) | Hiếm khi gọi trực tiếp |
-| `segment_text(text)` | Tách từ. **Chưa viết**: hiện báo `NotImplementedError` | C (PhoBERT) |
+| `segment_text(text)` | API tương thích cũ; không thuộc pipeline BamiBERT và hiện báo `NotImplementedError` | Không dùng |
 
 Tùy chọn của `normalize_text` (cũng có ở `preprocess_text`, `preprocess_dataframe`):
 - `collapse_repeats=False`: không rút gọn chữ kéo dài / dấu câu lặp.

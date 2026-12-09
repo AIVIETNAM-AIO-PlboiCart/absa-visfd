@@ -32,7 +32,7 @@ Chạy lại: `python -m src.tfidf.run_experiments` (kết quả đầy đủ, k
 | char25 | chỉ char_wb (2,5) | 0.6780 | 0.6546 | 0.8337 | 0.8132 | 0.7285 | 35593 | 12.2 | 0.102 |
 | lr_c01 | C=0.1 | 0.6481 | 0.6109 | 0.7885 | 0.8220 | 0.7490 | 30183 | 1.7 | 0.023 |
 
-`ms/bình luận` của các cấu hình có tiền xử lý cao hơn vì hàm tiền xử lý chạy nhiều regex trên từng câu. Con số này vẫn chỉ khoảng 0.1 ms, nhỏ hơn PhoBERT và LLM nhiều bậc.
+`ms/bình luận` của các cấu hình có tiền xử lý cao hơn vì hàm tiền xử lý chạy nhiều regex trên từng câu. Con số này vẫn chỉ khoảng 0.1 ms, nhỏ hơn BamiBERT và LLM nhiều bậc.
 
 ## Joint F1 theo khía cạnh
 

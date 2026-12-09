@@ -12,7 +12,7 @@ pred_<method>[_<cấu hình>]_<split>.csv
 |---|---|
 | `pred_tfidf_val.csv` | TF-IDF, cấu hình mặc định, trên val (dùng khi tuning) |
 | `pred_tfidf_bigram_val.csv` | TF-IDF, cấu hình `bigram`, trên val |
-| `pred_phobert_test.csv` | PhoBERT, trên test (chỉ sinh **một lần**, vào cuối dự án) |
+| `pred_bamibert_m6_test.csv` | BamiBERT, cấu hình `m6`, trên test (chỉ sinh **một lần**, vào cuối dự án) |
 | `pred_llm_zeroshot_test.csv` | LLM zero-shot, trên tập con test (`llm_subset_ids.txt`) |
 
 `<split>` là `val` hoặc `test`. Thiếu phần split thì không biết phải chấm với gold nào.

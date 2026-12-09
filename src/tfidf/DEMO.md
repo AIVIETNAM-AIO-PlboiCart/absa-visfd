@@ -113,8 +113,8 @@ if text:
 ## 6. Giới hạn nên nói khi demo
 
 - **Không có độ tin cậy (%)**: model chỉ trả nhãn. Có thể thêm sau nếu demo cần (Logistic Regression hỗ trợ `predict_proba`).
-- Dựa trên **từ/cụm từ**: dễ sai với câu mỉa mai, phủ định xa ("không phải là tệ"), khía cạnh ngầm ("cầm hơi nóng"). PhoBERT xử lý các trường hợp này tốt hơn.
+- Dựa trên **từ/cụm từ**: dễ sai với câu mỉa mai, phủ định xa ("không phải là tệ"), khía cạnh ngầm ("cầm hơi nóng"). BamiBERT xử lý các trường hợp này tốt hơn.
 - Khía cạnh **STORAGE** (bộ nhớ) rất ít dữ liệu, kết quả kém tin cậy.
-- So sánh nhanh để nói trong demo: TF-IDF khoảng 1 ms/câu trên CPU, model 20 MB. PhoBERT chính xác hơn nhưng chậm và nặng hơn nhiều.
+- So sánh nhanh để nói trong demo: TF-IDF khoảng 1 ms/câu trên CPU, model 20 MB. BamiBERT chính xác hơn nhưng chậm và nặng hơn nhiều.
 
 Chi tiết model và các cấu hình đã thử: `src/tfidf/README.md`, `src/tfidf/EXPERIMENTS.md`.

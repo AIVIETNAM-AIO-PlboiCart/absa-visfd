@@ -23,6 +23,9 @@ models/*
 results/*
 !results/README.md
 
+# ---- Output kiểm thử cục bộ từ Hugging Face; prediction chuẩn vẫn được commit ----
+predictions/*_hf_*.csv
+
 # ---- Bí mật ----
 .env
 .env.*
