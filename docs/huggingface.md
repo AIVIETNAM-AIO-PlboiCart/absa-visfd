@@ -51,7 +51,7 @@ Chuẩn bị dữ liệu và chạy một model:
 ```bash
 python scripts/download_data.py
 python -m src.preprocessing
-python -m src.phobert.train --model m6 --epochs 30 --patience 5
+python -m src.bamibert.train --model m6 --epochs 30 --patience 5
 ```
 
 Mỗi run lưu trong `models/bamibert_<model>/`:
@@ -95,7 +95,7 @@ Tạo tag/revision sau khi upload và cập nhật `hf_model_revision` trong
 Chạy trực tiếp từ repo đã cấu hình (mặc định là model `m6` và tag `v1.0`):
 
 ```bash
-python -m src.phobert.predict \
+python -m src.bamibert.predict \
   --repo_id absa-visfd-team/bamibert-absa-visfd \
   --revision v1.0 \
   --model m6 \

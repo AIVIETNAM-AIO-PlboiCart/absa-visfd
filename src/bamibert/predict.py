@@ -1,8 +1,8 @@
 """Script suy luận từ checkpoint BamiBERT ABSA (M1, M3, M6) và xuất file pred đúng format.
 
 Ví dụ chạy:
-    python -m src.phobert.predict --checkpoint models/bamibert_m1/best_model.pt --split val
-    python -m src.phobert.predict --repo_id absa-visfd-team/bamibert-absa-visfd --model m6 --split val
+    python -m src.bamibert.predict --checkpoint models/bamibert_m1/best_model.pt --split val
+    python -m src.bamibert.predict --repo_id absa-visfd-team/bamibert-absa-visfd --model m6 --split val
 """
 from __future__ import annotations
 
@@ -22,20 +22,20 @@ from src.common.config import get_path, get_setting, get_secret
 from src.common.console import setup_console
 from src.common.io import write_pred
 from src.common.labels import ASPECTS
-from src.phobert.dataset import (
+from src.bamibert.dataset import (
     DEFAULT_BACKBONE,
     ABSADataset,
     load_split_dataframe,
     make_collate_fn,
     preds_to_dataframe,
 )
-from src.phobert.artifacts import (
+from src.bamibert.artifacts import (
     load_tokenizer,
     resolve_hub_checkpoint,
     validate_finetuned_checkpoint,
 )
-from src.phobert.models import build_model
-from src.phobert.train import default_run_name, get_amp_settings
+from src.bamibert.models import build_model
+from src.bamibert.train import default_run_name, get_amp_settings
 
 
 @torch.no_grad()

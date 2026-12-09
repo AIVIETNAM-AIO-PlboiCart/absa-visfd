@@ -27,17 +27,17 @@ python -m src.preprocessing
 Train từng model (mặc định dùng `text_norm` từ `data/processed/preprocessed/`, early stopping theo `joint_micro_f1` trên tập `val` với `patience=5`):
 
 ```bash
-python -m src.phobert.train --model bilstm --epochs 30 --batch_size 32 --head_lr 1e-3 --dropout 0.3 --patience 5
-python -m src.phobert.train --model m1 --epochs 30 --batch_size 32 --patience 5
-python -m src.phobert.train --model m3 --epochs 30 --batch_size 32 --patience 5
-python -m src.phobert.train --model m6 --epochs 30 --batch_size 32 --patience 5
+python -m src.bamibert.train --model bilstm --epochs 30 --batch_size 32 --head_lr 1e-3 --dropout 0.3 --patience 5
+python -m src.bamibert.train --model m1 --epochs 30 --batch_size 32 --patience 5
+python -m src.bamibert.train --model m3 --epochs 30 --batch_size 32 --patience 5
+python -m src.bamibert.train --model m6 --epochs 30 --batch_size 32 --patience 5
 ```
 
 Resume nếu bị ngắt giữa chừng (tự tìm `last_checkpoint.pt` hoặc chỉ định đường dẫn):
 
 ```bash
-python -m src.phobert.train --model m3 --epochs 30 --patience 5 --resume auto
-python -m src.phobert.train --model m3 --epochs 30 --resume models/bamibert_m3/last_checkpoint.pt
+python -m src.bamibert.train --model m3 --epochs 30 --patience 5 --resume auto
+python -m src.bamibert.train --model m3 --epochs 30 --resume models/bamibert_m3/last_checkpoint.pt
 ```
 
 Nếu muốn train trên văn bản gốc (`gold_*.csv`, cột `text`), thêm cờ `--raw_text`.
@@ -47,7 +47,7 @@ Nếu muốn train trên văn bản gốc (`gold_*.csv`, cột `text`), thêm c�
 Sau khi train xong, file dự đoán tập `val` tự động lưu tại `predictions/pred_bilstm_val.csv` hoặc `predictions/pred_bamibert_<model>_val.csv`. Có thể chạy suy luận lại bất cứ lúc nào:
 
 ```bash
-python -m src.phobert.predict --checkpoint models/bamibert_m6/best_model.pt --split val
+python -m src.bamibert.predict --checkpoint models/bamibert_m6/best_model.pt --split val
 python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_bamibert_m6_val.csv --name bamibert_m6_val
 ```
 
@@ -55,7 +55,7 @@ Hoặc tải checkpoint fine-tune trực tiếp từ Hugging Face Hub. Nếu b�
 `--repo_id` và `--revision`, lệnh đọc repo/tag mặc định trong `configs/paths.yaml`:
 
 ```bash
-python -m src.phobert.predict --model m6 --split val
+python -m src.bamibert.predict --model m6 --split val
 python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_bamibert_m6_val.csv --name bamibert_m6_val
 ```
 
@@ -67,7 +67,7 @@ backbone BamiBERT gốc.
 Chỉ chạy trên tập `test` một lần vào cuối dự án:
 
 ```bash
-python -m src.phobert.predict --checkpoint models/bamibert_m6/best_model.pt --split test
+python -m src.bamibert.predict --checkpoint models/bamibert_m6/best_model.pt --split test
 ```
 
 ## 3. Lưu ý

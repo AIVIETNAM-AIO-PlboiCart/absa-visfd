@@ -1,10 +1,10 @@
 """Script huấn luyện 4 model ABSA (BiLSTM, M1, M3, M6) với resume và early stopping.
 
 Ví dụ chạy:
-    python -m src.phobert.train --model bilstm --epochs 30 --head_lr 1e-3 --dropout 0.3 --patience 5
-    python -m src.phobert.train --model m1 --epochs 30 --patience 5
-    python -m src.phobert.train --model m3 --epochs 30 --patience 5 --resume auto
-    python -m src.phobert.train --model m6 --epochs 30 --batch_size 32 --patience 5
+    python -m src.bamibert.train --model bilstm --epochs 30 --head_lr 1e-3 --dropout 0.3 --patience 5
+    python -m src.bamibert.train --model m1 --epochs 30 --patience 5
+    python -m src.bamibert.train --model m3 --epochs 30 --patience 5 --resume auto
+    python -m src.bamibert.train --model m6 --epochs 30 --batch_size 32 --patience 5
 """
 from __future__ import annotations
 
@@ -29,15 +29,15 @@ from src.common.config import get_path, get_setting
 from src.common.console import setup_console
 from src.common.io import write_pred
 from src.common.labels import ASPECTS
-from src.phobert.dataset import (
+from src.bamibert.dataset import (
     DEFAULT_BACKBONE,
     ABSADataset,
     load_split_dataframe,
     make_collate_fn,
     preds_to_dataframe,
 )
-from src.phobert.artifacts import load_tokenizer
-from src.phobert.models import build_model
+from src.bamibert.artifacts import load_tokenizer
+from src.bamibert.models import build_model
 
 
 def default_run_name(model_type: str) -> str:

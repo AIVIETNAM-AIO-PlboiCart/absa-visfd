@@ -2,7 +2,7 @@ from pathlib import Path
 
 import torch
 
-from src.phobert import artifacts
+from src.bamibert import artifacts
 
 
 def test_resolve_hub_checkpoint_uses_model_subdirectory(monkeypatch, tmp_path):

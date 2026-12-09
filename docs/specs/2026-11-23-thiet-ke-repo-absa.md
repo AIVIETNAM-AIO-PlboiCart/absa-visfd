@@ -109,7 +109,7 @@ absa-visfd/
 │   ├── preprocessing/           # A (dùng chung cho C và D)
 │   ├── rule_based/              # A
 │   ├── tfidf/                   # B
-│   ├── phobert/                 # C: BamiBERT (giữ tên thư mục để tương thích)
+│   ├── bamibert/                # C: huấn luyện và suy luận BamiBERT
 │   ├── llm/                     # D (prompts/ nằm trong đây)
 │   └── api/                     # D (FastAPI)
 ├── demo/                        # D (Streamlit/Gradio)
@@ -129,7 +129,7 @@ absa-visfd/
 | `src/common/`, `evaluate.py`, `configs/`, `docs/`, `scripts/`, `tests/` | Leader |
 | `src/preprocessing/`, `src/rule_based/`, `notebooks/eda.ipynb` | A |
 | `src/tfidf/`, `notebooks/insight.ipynb` | B |
-| `src/phobert/` | C (BamiBERT) |
+| `src/bamibert/` | C (BamiBERT) |
 | `src/llm/`, `src/api/`, `demo/` | D |
 
 **`.gitignore` phải chặn:** `data/raw/`, `data/processed/`, `models/`, `.env`, `__pycache__/`, `.ipynb_checkpoints/`, các file `*.bin`, `*.safetensors`, `*.pt`.
@@ -231,7 +231,7 @@ Script chỉ sinh dữ liệu gold với text **gốc**. Bước tiền xử lý
 
 - Tạo một **HF organization** cho nhóm, add cả 5 người. Repo model để **private**.
 - C push checkpoint và gắn tag phiên bản (`v0.1`, `v1.0`, ...). Code đọc model **luôn ghim theo tag** (`revision="v1.0"`), không đọc bản mới nhất.
-- Backbone chuẩn là `Qualcomm-AI-Research/BamiBERT`; code dùng `AutoModel` làm encoder và các head ABSA trong `src/phobert/models.py`.
+- Backbone chuẩn là `Qualcomm-AI-Research/BamiBERT`; code dùng `AutoModel` làm encoder và các head ABSA trong `src/bamibert/models.py`.
 - Tokenizer BamiBERT phải được lưu cùng checkpoint fine-tune. Không commit checkpoint vào Git; khi publish lên Hugging Face Hub phải ghim repo/tag/revision trong `configs/paths.yaml`.
 - BamiBERT nhận raw input, nhưng mọi đường chạy train/inference vẫn phải dùng chung `src/preprocessing/` trước khi gọi tokenizer.
 - Token để trong `.env` (`HF_TOKEN=...`), đọc bằng `python-dotenv`. `.env.example` liệt kê các biến cần có, không chứa giá trị thật.

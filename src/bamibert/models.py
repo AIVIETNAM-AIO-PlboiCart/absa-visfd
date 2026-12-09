@@ -13,7 +13,7 @@ import torch.nn.functional as F
 from transformers import AutoModel
 
 from src.common.labels import ASPECTS
-from src.phobert.dataset import DEFAULT_BACKBONE
+from src.bamibert.dataset import DEFAULT_BACKBONE
 
 
 def _load_encoder(backbone_name: str, encoder_revision: str | None = None, encoder_config=None) -> nn.Module:
