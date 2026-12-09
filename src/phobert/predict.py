@@ -2,7 +2,7 @@
 
 Ví dụ chạy:
     python -m src.phobert.predict --checkpoint models/bamibert_m1/best_model.pt --split val
-    python -m src.phobert.predict --checkpoint models/bamibert_m6/best_model.pt --split test
+    python -m src.phobert.predict --repo_id absa-visfd-team/bamibert-absa-visfd --model m6 --split val
 """
 from __future__ import annotations
 
@@ -16,9 +16,9 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 from tqdm import tqdm
-from transformers import AutoConfig, AutoTokenizer
+from transformers import AutoConfig
 
-from src.common.config import get_path
+from src.common.config import get_path, get_setting, get_secret
 from src.common.console import setup_console
 from src.common.io import write_pred
 from src.common.labels import ASPECTS
@@ -28,6 +28,11 @@ from src.phobert.dataset import (
     load_split_dataframe,
     make_collate_fn,
     preds_to_dataframe,
+)
+from src.phobert.artifacts import (
+    load_tokenizer,
+    resolve_hub_checkpoint,
+    validate_finetuned_checkpoint,
 )
 from src.phobert.models import build_model
 from src.phobert.train import default_run_name, get_amp_settings
@@ -68,13 +73,33 @@ def run_prediction(
     encoder_config=None,
     show_progress: bool = True,
 ):
-    ckpt_path = Path(args.checkpoint)
-    if not ckpt_path.exists():
-        raise FileNotFoundError(f"Không tìm thấy checkpoint: {ckpt_path}")
+    repo_id = args.repo_id or get_setting("hf_model_repo")
+    if args.checkpoint:
+        ckpt_path = Path(args.checkpoint)
+        if not ckpt_path.exists():
+            raise FileNotFoundError(f"Không tìm thấy checkpoint: {ckpt_path}")
+    else:
+        if not repo_id:
+            raise ValueError("Cần --checkpoint hoặc cấu hình hf_model_repo để tải model từ Hugging Face")
+        ckpt_path = resolve_hub_checkpoint(
+            repo_id=repo_id,
+            model_type=args.model,
+            revision=args.revision,
+            token=get_secret("HF_TOKEN") if os.environ.get("HF_TOKEN") else None,
+        )
+        print(
+            f"Đã tải checkpoint fine-tune từ {repo_id}@{args.revision or 'main'}: {ckpt_path}"
+        )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_amp, amp_dtype, _ = get_amp_settings(args.amp, device)
 
+    checkpoint_info = validate_finetuned_checkpoint(ckpt_path)
+    print(
+        "Đã xác nhận checkpoint fine-tune: "
+        f"model_type={checkpoint_info['model_type']}, "
+        f"epoch={checkpoint_info['epoch']}, best_score={checkpoint_info['best_score']}"
+    )
     ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     model_type = ckpt["model_type"]
     cfg = ckpt.get("model_config", {})
@@ -103,7 +128,7 @@ def run_prediction(
             if backbone_revision and tok_source == backbone_name
             else {}
         )
-        tokenizer = AutoTokenizer.from_pretrained(tok_source, **tokenizer_kwargs)
+        tokenizer = load_tokenizer(tok_source, revision=tokenizer_kwargs.get("revision"))
 
     if model_type != "bilstm" and encoder_config is None:
         local_cfg_dir = ckpt_path.parent / "encoder_config"
@@ -170,7 +195,11 @@ def run_prediction(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Chạy suy luận từ checkpoint BamiBERT ABSA")
-    p.add_argument("--checkpoint", required=True, help="Đường dẫn tới best_model.pt hoặc last_checkpoint.pt")
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--checkpoint", default=None, help="Đường dẫn tới best_model.pt hoặc last_checkpoint.pt")
+    source.add_argument("--repo_id", default=None, help="Repo model trên Hugging Face; mặc định đọc hf_model_repo")
+    p.add_argument("--revision", default=get_setting("hf_model_revision"), help="Tag/commit HF; mặc định đọc hf_model_revision")
+    p.add_argument("--model", choices=["bilstm", "m1", "m3", "m6"], default="m6", help="Model trong repo HF")
     p.add_argument("--split", default="val", choices=["val", "test"], help="Split cần dự đoán")
     p.add_argument("--input_file", default=None, help="Tùy chọn: file CSV đầu vào riêng")
     p.add_argument("--output", default=None, help="File CSV đầu ra (mặc định predictions/pred_bamibert_<model>_<split>.csv)")

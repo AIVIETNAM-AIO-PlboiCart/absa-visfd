@@ -51,6 +51,19 @@ python -m src.phobert.predict --checkpoint models/bamibert_m6/best_model.pt --sp
 python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_bamibert_m6_val.csv --name bamibert_m6_val
 ```
 
+Hoặc tải checkpoint fine-tune trực tiếp từ Hugging Face Hub. Nếu bỏ qua
+`--repo_id` và `--revision`, lệnh đọc repo/tag mặc định trong `configs/paths.yaml`:
+
+```bash
+python -m src.phobert.predict --model m6 --split val
+python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_bamibert_m6_val.csv --name bamibert_m6_val
+```
+
+`predict.py` kiểm tra metadata `model_type`, `model_config` và
+`model_state_dict`, rồi dùng tokenizer/config đi kèm checkpoint. Vì vậy artifact
+tải từ Hub được xác nhận là checkpoint fine-tune của repo này, không phải
+backbone BamiBERT gốc.
+
 Chỉ chạy trên tập `test` một lần vào cuối dự án:
 
 ```bash

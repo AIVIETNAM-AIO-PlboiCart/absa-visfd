@@ -182,7 +182,7 @@ val_00180,none,none,none,none,none,none,none,none,positive,positive
 val_00181,none,none,none,none,none,none,none,none,positive,positive
 val_00182,none,none,none,negative,none,none,none,none,positive,none
 val_00183,none,none,negative,none,negative,none,none,none,none,none
-val_00184,none,none,none,none,none,none,positive,none,positive,positive
+val_00184,none,none,none,none,none,none,positive,none,none,positive
 val_00185,positive,none,positive,none,none,none,none,none,none,positive
 val_00186,none,none,negative,none,none,none,none,none,positive,none
 val_00187,none,none,none,none,negative,none,positive,none,none,negative
@@ -216,7 +216,7 @@ val_00214,none,none,none,none,negative,none,none,none,positive,none
 val_00215,positive,none,none,positive,positive,none,none,none,positive,none
 val_00216,none,none,none,none,positive,none,none,none,none,none
 val_00217,none,neutral,positive,positive,positive,none,positive,neutral,positive,none
-val_00218,none,none,negative,none,negative,none,none,none,none,none
+val_00218,none,none,neutral,none,negative,none,none,none,none,none
 val_00219,none,none,negative,none,positive,none,none,none,positive,none
 val_00220,none,none,none,positive,positive,none,positive,neutral,positive,none
 val_00221,none,none,negative,none,positive,none,none,none,none,none
@@ -653,7 +653,7 @@ val_00651,none,none,negative,positive,neutral,none,none,none,none,none
 val_00652,none,positive,negative,none,none,none,none,neutral,positive,none
 val_00653,none,none,negative,none,negative,none,none,none,negative,negative
 val_00654,none,positive,none,neutral,none,none,none,neutral,positive,none
-val_00655,none,none,none,positive,positive,none,none,none,positive,none
+val_00655,none,none,none,positive,positive,none,none,neutral,positive,none
 val_00656,none,none,none,none,positive,none,none,none,positive,none
 val_00657,positive,none,none,neutral,none,none,neutral,none,positive,none
 val_00658,none,positive,none,positive,positive,none,none,neutral,positive,none
@@ -699,7 +699,7 @@ val_00697,none,negative,positive,none,positive,none,none,none,positive,none
 val_00698,none,negative,none,negative,none,none,none,none,negative,none
 val_00699,none,none,negative,none,none,none,none,none,neutral,none
 val_00700,none,none,none,negative,none,none,negative,negative,negative,none
-val_00701,none,none,none,negative,none,none,none,none,neutral,none
+val_00701,none,none,none,negative,none,none,none,none,negative,none
 val_00702,none,none,negative,none,positive,none,none,none,positive,none
 val_00703,none,none,negative,none,none,none,none,none,neutral,none
 val_00704,none,positive,negative,positive,positive,none,none,none,none,positive
@@ -791,7 +791,7 @@ val_00789,none,negative,none,none,none,none,none,none,none,none
 val_00790,none,none,positive,positive,positive,none,none,none,positive,none
 val_00791,none,none,none,negative,none,none,none,none,neutral,none
 val_00792,none,none,none,positive,neutral,none,none,neutral,positive,none
-val_00793,none,none,negative,none,none,none,none,none,none,none
+val_00793,none,none,none,none,none,none,none,none,none,none
 val_00794,positive,none,none,none,positive,none,negative,none,none,none
 val_00795,none,none,none,none,none,none,positive,none,positive,positive
 val_00796,none,none,none,positive,positive,none,none,none,positive,none
@@ -1077,7 +1077,7 @@ val_01075,none,none,negative,none,negative,none,none,negative,none,positive
 val_01076,none,negative,negative,none,none,none,none,none,none,none
 val_01077,none,none,none,none,none,none,none,none,positive,positive
 val_01078,none,none,none,none,negative,none,none,none,none,none
-val_01079,none,none,none,none,negative,none,none,neutral,none,none
+val_01079,none,none,none,none,negative,none,none,positive,none,none
 val_01080,none,none,none,positive,positive,none,none,neutral,positive,none
 val_01081,none,none,none,none,positive,none,none,none,positive,none
 val_01082,positive,positive,none,positive,none,none,positive,none,none,positive

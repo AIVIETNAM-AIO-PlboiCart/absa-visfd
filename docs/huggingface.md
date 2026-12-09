@@ -92,27 +92,19 @@ Tạo tag/revision sau khi upload và cập nhật `hf_model_revision` trong
 
 ## 6. Tải artifact và suy luận
 
-```python
-from huggingface_hub import snapshot_download
-from src.common.config import get_secret, get_setting
-
-path = snapshot_download(
-    repo_id=get_setting("hf_model_repo"),
-    revision=get_setting("hf_model_revision"),
-    token=get_secret("HF_TOKEN"),
-    allow_patterns=["m6/**"],
-)
-print(path)
-```
-
-Sau đó chạy:
+Chạy trực tiếp từ repo đã cấu hình (mặc định là model `m6` và tag `v1.0`):
 
 ```bash
 python -m src.phobert.predict \
-  --checkpoint <snapshot>/m6/best_model.pt \
+  --repo_id absa-visfd-team/bamibert-absa-visfd \
+  --revision v1.0 \
+  --model m6 \
   --split val
 ```
 
-`predict.py` phải dùng đúng tokenizer trong thư mục checkpoint và cùng
+`predict.py` tự tải đúng thư mục checkpoint và tokenizer đi kèm. Script kiểm tra
+metadata `model_type`, `model_config`, `model_state_dict` trước khi chạy để phân
+biệt checkpoint fine-tune của dự án với backbone BamiBERT gốc. Có thể dùng
+`--checkpoint <path>/best_model.pt` cho artifact local. Cả hai cách phải dùng cùng
 `src/preprocessing/` như lúc train. Không dùng `main` hoặc model revision mới
 nhất nếu không có chủ ý đổi phiên bản.

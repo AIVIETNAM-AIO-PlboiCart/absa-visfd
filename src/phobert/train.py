@@ -24,8 +24,6 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 from tqdm import tqdm
-from transformers import AutoTokenizer
-
 from evaluate import align, compute_metrics
 from src.common.config import get_path, get_setting
 from src.common.console import setup_console
@@ -38,6 +36,7 @@ from src.phobert.dataset import (
     make_collate_fn,
     preds_to_dataframe,
 )
+from src.phobert.artifacts import load_tokenizer
 from src.phobert.models import build_model
 
 
@@ -449,10 +448,7 @@ def run_training(
     )
 
     if tokenizer is None:
-        tokenizer_kwargs = (
-            {"revision": args.backbone_revision} if args.backbone_revision else {}
-        )
-        tokenizer = AutoTokenizer.from_pretrained(args.backbone, **tokenizer_kwargs)
+        tokenizer = load_tokenizer(args.backbone, revision=args.backbone_revision)
 
     collate_fn = make_collate_fn(tokenizer, max_length=args.max_length)
     train_ds = ABSADataset(train_df, text_col=train_text_col, has_labels=True)

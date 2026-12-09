@@ -16,4 +16,4 @@ hf_backbone_revision: "" # ghim commit/tag sau khi chốt môi trường chạy
 
 # Repo checkpoint ABSA đã fine-tune của nhóm (C cập nhật sau khi push bản mới).
 hf_model_repo: "absa-visfd-team/bamibert-absa-visfd"
-hf_model_revision: "" # luôn ghim theo tag, ví dụ: v0.1
+hf_model_revision: "v1.0" # tag checkpoint đã fine-tune và upload lên Hub
