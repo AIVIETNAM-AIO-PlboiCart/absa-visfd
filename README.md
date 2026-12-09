@@ -29,10 +29,21 @@ So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 | EDA (`notebooks/01_eda.ipynb`) | ✅ Xong | A |
 | Tiền xử lý: chuẩn hóa (`src/preprocessing/`) | ✅ Xong ([`format_spec.md`](docs/format_spec.md) mục 7) | A |
 | Tiền xử lý: **tách từ** | ⏳ Chờ A và C chốt bộ tách từ (`format_spec.md` mục 6, #2) | A + C |
-| Rule-based | Chưa bắt đầu | A |
-| TF-IDF + LR/SVM | ⏳ Đang làm (nhánh `feat/b-tfidf-baseline`, chưa merge) | B |
+| Rule-based | ✅ Xong baseline ([chi tiết](src/rule_based/README.md), Joint F1 micro 0.6922 trên val) | A |
+| TF-IDF + LR/SVM | ✅ Xong baseline ([chi tiết](src/tfidf/README.md), `combo_prep` Joint F1 micro 0.7620 trên val) | B |
 | PhoBERT/ViSoBERT | Chưa bắt đầu (PhoBERT cần tách từ) | C |
 | LLM, API, demo | Chưa bắt đầu | D |
+
+### Baseline TF-IDF
+
+Baseline chính thức của B dùng cấu hình `combo_prep`: word n-gram 1–3, giữ token một ký tự, tiền xử lý chung của repo và Logistic Regression `C=10` với `class_weight=balanced`.
+
+| Tập val | Joint micro-F1 | Aspect micro-F1 | Sentiment accuracy |
+|---|---:|---:|---:|
+| `combo_prep` | **0.7620** | 0.8671 | 0.8788 |
+| `default` | 0.7202 | 0.8440 | 0.8533 |
+
+Code đã được kiểm định bằng toàn bộ test suite (`151 passed`). File `pred_tfidf_val.csv` dùng để tuning; `pred_tfidf_test.csv` chỉ sinh một lần bằng cấu hình đã chọn và không dùng để tuning. Xem thêm [`src/tfidf/README.md`](src/tfidf/README.md) và [`src/tfidf/EXPERIMENTS.md`](src/tfidf/EXPERIMENTS.md).
 
 **Việc tiếp theo:**
 - mọi người: cài môi trường (mục bên dưới), chạy `pytest`, rồi sinh dữ liệu theo mục **Quy trình chạy** (bước 1 và 2);
@@ -80,13 +91,19 @@ python scripts/download_data.py
 #    (gold + cột text_norm; file gold không bị sửa). Chạy lại mỗi khi luật tiền xử lý thay đổi.
 python -m src.preprocessing
 
-# 3. (Leader) Chọn tập con cho LLM, sinh data/splits/llm_subset_{,val_}ids.txt
+# 3. (B) Sinh prediction TF-IDF chính thức trên VAL
+python -m src.tfidf.train --config combo_prep --split val --name tfidf
+
+# 4. (Leader) Chọn tập con cho LLM, sinh data/splits/llm_subset_{,val_}ids.txt
 python scripts/make_llm_subset.py
 
-# 4. (Mọi người) Chấm file dự đoán trên VAL trong lúc tuning
+# 5. (Mọi người) Chấm file dự đoán trên VAL trong lúc tuning
 python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_tfidf_val.csv --name tfidf_val
 
-# 5. (Leader, cuối dự án, một lần) Chấm trên TEST
+# 6. (B, sau khi chốt cấu hình; Leader chấm cuối dự án) Sinh prediction TEST một lần
+python -m src.tfidf.train --config combo_prep --split test --name tfidf
+
+# 7. (Leader, cuối dự án, một lần) Chấm trên TEST
 python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_tfidf_test.csv --name tfidf_test
 ```
 
