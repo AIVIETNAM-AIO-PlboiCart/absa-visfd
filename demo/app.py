@@ -257,7 +257,7 @@ def tab_single(berts, tfidf):
             columns.append((f"{BAMIBERT_LABEL[m]} (C){star(k)}", k))
     if "llm_zeroshot" in methods:
         columns.append((f"{LLM_TITLE}{star('llm_zeroshot')}", "llm_zeroshot"))
-    m6 = methods.get("bamibert_m6")
+#     m6 = methods.get("bamibert_m6")
 
     rows = []
     for a in ASPECTS:
@@ -266,8 +266,8 @@ def tab_single(berts, tfidf):
             row["Nhãn thật (gold)"] = SENT_BADGE[gold[a]]
         for title, key in columns:
             row[title] = _cell(methods[key]["labels"], methods[key].get("probs"), a)
-        if m6 and m6.get("evidence"):
-            row["Từ bằng chứng (M6)"] = ", ".join(m6["evidence"].get(a, []))
+#         if m6 and m6.get("evidence"):
+#             row["Từ bằng chứng (M6)"] = ", ".join(m6["evidence"].get(a, []))
         rows.append(row)
     df = pd.DataFrame(rows)
     label_cols = [t for t, _ in columns] + (["Nhãn thật (gold)"] if gold else [])
