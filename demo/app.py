@@ -44,12 +44,12 @@ st.set_page_config(page_title="ABSA bình luận điện thoại", page_icon="�
 
 SENT_COLORS = {"tích cực": "#2e7d32", "tiêu cực": "#c62828", "trung tính": "#9e9e9e"}
 SENT_BADGE = {"positive": "🟢 tích cực", "negative": "🔴 tiêu cực", "neutral": "⚪ trung tính", NONE: "–"}
-EXAMPLES = [
-    "Máy chạy mượt, pin trâu nhưng camera chụp đêm tệ, giá hơi chát",
-    "Mới mua đc 2 tuần mà máy nóng quá, chơi game lag kinh khủng. Nv bán hàng thì nhiệt tình",
-    "Màn hình đẹp, thiết kế sang, bộ nhớ 128gb xài thoải mái. Rất hài lòng với sp",
-    "pin tụt nhanh lắm, sạc thì lâu, ko đáng tiền",
-]
+# EXAMPLES = [
+#     "Máy chạy mượt, pin trâu nhưng camera chụp đêm tệ, giá hơi chát",
+#     "Mới mua đc 2 tuần mà máy nóng quá, chơi game lag kinh khủng. Nv bán hàng thì nhiệt tình",
+#     "Màn hình đẹp, thiết kế sang, bộ nhớ 128gb xài thoải mái. Rất hài lòng với sp",
+#     "pin tụt nhanh lắm, sạc thì lâu, ko đáng tiền",
+# ]
 
 
 # ---------------------------------------------------------------------------
@@ -193,20 +193,21 @@ def _cell(labels: dict, probs: dict | None, aspect: str) -> str:
 
 
 def tab_single(berts, tfidf):
-    st.subheader("Phân tích một bình luận")
-    if "comment" not in st.session_state:
-        st.session_state["comment"] = EXAMPLES[0]
+#     st.subheader("Phân tích một bình luận")
+#     if "comment" not in st.session_state:
+#         st.session_state["comment"] = EXAMPLES[0]
     lk = lookup()
-    cols = st.columns(len(EXAMPLES) + (1 if lk else 0))
-    for i, (c, ex) in enumerate(zip(cols, EXAMPLES)):
-        if c.button(f"Ví dụ {i + 1}", use_container_width=True, help=ex):
-            st.session_state["comment"] = ex
-    if lk and cols[-1].button("🎲 Bình luận từ tập val", use_container_width=True,
-                              help="Lấy ngẫu nhiên một bình luận thật trong tập val (có nhãn gold)"):
-        import random
+#     cols = st.columns(len(EXAMPLES) + (1 if lk else 0))
+#     for i, (c, ex) in enumerate(zip(cols, EXAMPLES)):
+#         if c.button(f"Ví dụ {i + 1}", use_container_width=True, help=ex):
+#             st.session_state["comment"] = ex
+#     if lk and cols[-1].button("🎲 Bình luận từ tập val", use_container_width=True,
+#                               help="Lấy ngẫu nhiên một bình luận thật trong tập val (có nhãn gold)"):
+#         import random
 
-        st.session_state["comment"] = random.choice(lk["texts"])
-    text = st.text_area("Bình luận", key="comment", height=100)
+#         st.session_state["comment"] = random.choice(lk["texts"])
+    text = st.text_area("Bình luận", key="comment", height=100,
+                            placeholder="Nhập bình luận, ví dụ: Máy chạy mượt, pin trâu nhưng camera chụp đêm tệ")
     if not text.strip():
         st.info("Nhập một bình luận để phân tích.")
         return
@@ -292,8 +293,8 @@ def tab_single(berts, tfidf):
     elif not llm_ok and "llm_zeroshot" not in methods:
         st.caption(f"Chưa có cột LLM zero-shot: {llm_note}.")
     if missing:
-        hint = (" Bấm “🎲 Bình luận từ tập val” để xem kết quả M1/M3/M6 đã chạy sẵn, hoặc mở “Trạng thái model” để biết cần file nào."
-                if lk else " Mở mục “Trạng thái model” ở đầu trang để biết cần file nào.")
+#         hint = (" Bấm “🎲 Bình luận từ tập val” để xem kết quả M1/M3/M6 đã chạy sẵn, hoặc mở “Trạng thái model” để biết cần file nào."
+#                 if lk else " Mở mục “Trạng thái model” ở đầu trang để biết cần file nào.")
         st.info(f"Chưa có kết quả {', '.join(missing)} cho bình luận này.{hint}")
     with st.expander("Các phương pháp là gì?"):
         st.markdown(MODEL_GUIDE)
@@ -341,7 +342,7 @@ def tab_batch(berts, tfidf):
                                      value=bool(lk) and not berts)
     st.caption(f"LLM zero-shot chỉ chạy trực tiếp khi có tối đa {LLM_BATCH_MAX} bình luận (mỗi câu vài giây). "
                "Kết quả LLM trên 100 câu val lấy từ file đã chạy sẵn.")
-    pasted = "" if use_val else st.text_area("Hoặc dán bình luận (mỗi dòng một bình luận)", "\n".join(EXAMPLES), height=140)
+    pasted = "" if use_val else st.text_area("Hoặc dán bình luận (mỗi dòng một bình luận)", height=140)
 
     if use_val:
         texts = lk["texts"]
