@@ -194,3 +194,50 @@ def test_fastapi_tfidf(tmp_path, monkeypatch):
     assert set(r["methods"]) == {"rule_based", "tfidf"}
     b = client.post("/predict/batch", json={"texts": ["camera tệ"], "method": "tfidf"}).json()
     assert b["results"][0]["labels"]["CAMERA"] == "negative"
+
+
+def test_find_local_checkpoints_nonstandard_folders(tmp_path):
+    ckpt = _make_checkpoint(tmp_path / "src", "m6")
+    other = tmp_path / "downloads" / "m6_final"
+    other.mkdir(parents=True)
+    (other / "best_model.pt").write_bytes(ckpt.read_bytes())
+    meta_only = tmp_path / "downloads" / "run_abc"
+    meta_only.mkdir()
+    (meta_only / "best_model.pt").write_bytes(_make_checkpoint(tmp_path / "src2", "m3").read_bytes())
+
+    found = inference.find_local_checkpoints(models_dir=tmp_path / "nope", search_root=tmp_path / "downloads")
+    assert found["m6"].parent.name == "m6_final"
+    assert found["m3"].parent.name == "run_abc"  # đoán từ metadata model_type
+
+
+def test_friendly_error_messages():
+    class RepositoryNotFoundError(Exception):
+        pass
+
+    assert "Hugging Face" in inference.friendly_error(RepositoryNotFoundError("401 Client Error. Repository Not Found"))
+    assert inference.friendly_error(FileNotFoundError("x")) == "chưa có file checkpoint"
+
+
+def test_prediction_lookup_fills_models_without_checkpoint(tmp_path, monkeypatch):
+    import pandas as pd
+
+    from src.common.io import write_gold, write_pred
+
+    gold = pd.DataFrame({"id": ["val_1", "val_2"], "text": ["Pin trâu  lắm", "Camera tệ"],
+                         "n_star": ["5", "2"], "has_others": ["0", "0"], **{a: ["none", "none"] for a in ASPECTS}})
+    gold.loc[0, "BATTERY"] = "positive"
+    gold.loc[1, "CAMERA"] = "negative"
+    write_gold(gold, tmp_path / "proc" / "gold_val.csv")
+    pred = gold[["id", *ASPECTS]].copy()
+    pred.loc[1, "CAMERA"] = "neutral"
+    write_pred(pred, tmp_path / "pred" / "pred_bamibert_m3_val.csv")
+    monkeypatch.setenv("ABSA_PROCESSED_DIR", str(tmp_path / "proc"))
+    monkeypatch.setenv("ABSA_PREDICTIONS_DIR", str(tmp_path / "pred"))
+
+    lk = inference.load_prediction_lookup("val")
+    assert lk["texts"] == ["Pin trâu  lắm", "Camera tệ"]
+    assert set(lk["methods"]) == {"bamibert_m3"}
+    assert inference.lookup_labels(lk, "bamibert_m3", "pin trâu lắm")["BATTERY"] == "positive"  # khoảng trắng, hoa/thường
+    assert inference.lookup_labels(lk, "bamibert_m3", "Camera tệ")["CAMERA"] == "neutral"
+    assert inference.lookup_labels(lk, "bamibert_m3", "câu ngoài tập val") is None
+    assert inference.lookup_labels(lk, "bamibert_m1", "Camera tệ") is None

@@ -32,7 +32,7 @@ python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_ll
                    --name llm_zeroshot_val --ids data/splits/llm_subset_val_ids.txt
 ```
 
-- `--provider gemini|anthropic|openai`, `--model <tên>` để đổi model (mặc định: `gemini-flash-latest`).
+- `--provider gemini|anthropic|openai`, `--model <tên>` để đổi model (mặc định: `gemini-3.6-flash`).
 - Bị ngắt hoặc dính giới hạn API: chạy lại đúng lệnh, câu đã có trả lời không bị gọi lại.
 - Sửa prompt thì cache tự đổi (tên file cache có hash của prompt).
 - Prompt mới (vd. few-shot): thêm `prompts/<tên>.txt` rồi chạy `--prompt <tên>`.

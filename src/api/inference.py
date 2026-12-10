@@ -1,4 +1,4 @@
-"""Suy luận cho API và demo: tiền xử lý (A), rule-based (A), TF-IDF (B), BamiBERT (C).
+"""Suy luận cho API và demo: tiền xử lý (A), rule-based (A), TF-IDF (B), BamiBERT (C), LLM (D).
 
 Module này chỉ GỌI LẠI code của A và C, không viết lại luật hay kiến trúc model:
 - tiền xử lý: ``src.preprocessing.preprocess_text`` (giống hệt lúc train);
@@ -15,6 +15,7 @@ Cách dùng:
 from __future__ import annotations
 
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -217,6 +218,84 @@ def local_checkpoint_path(model: str, models_dir: str | Path | None = None) -> P
     return base / run_name / "best_model.pt"
 
 
+_SKIP_DIRS = {".git", ".venv", "venv", "env", "__pycache__", "node_modules", "site-packages", ".idea", "data"}
+_NAME_RE = re.compile(r"(?<![a-z0-9])(bilstm|m1|m3|m6)(?![0-9])")
+
+
+def _guess_model_type(path: Path) -> str | None:
+    """Đoán model từ tên thư mục (vd. bamibert_m6, m6_run2); không đoán được thì đọc metadata checkpoint."""
+    for part in reversed(path.parent.parts[-3:]):
+        found = _NAME_RE.findall(part.lower())
+        if len(set(found)) == 1:
+            return found[0]
+    try:
+        import torch
+
+        state = torch.load(path, map_location="cpu", weights_only=False)
+        mt = state.get("model_type") if isinstance(state, dict) else None
+        return str(mt).lower() if mt in BAMIBERT_MODELS else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def find_local_checkpoints(models_dir: str | Path | None = None, search_root: str | Path | None = None) -> dict[str, Path]:
+    """Tìm best_model.pt của từng model C.
+
+    1. Đường dẫn chuẩn của ``src.bamibert.train``: models/bamibert_<m>/ hoặc models/bilstm/.
+    2. Không có thì tìm mọi ``best_model.pt`` trong thư mục models/ và trong repo
+       (bỏ qua .venv, .git, data...), đoán model theo tên thư mục hoặc metadata.
+    """
+    from src.common.config import REPO_ROOT, get_path
+
+    found: dict[str, Path] = {}
+    for m in BAMIBERT_MODELS:
+        p = local_checkpoint_path(m, models_dir)
+        if p.is_file():
+            found[m] = p
+    if len(found) == len(BAMIBERT_MODELS):
+        return found
+
+    roots = [Path(models_dir) if models_dir else get_path("models_dir"), Path(search_root) if search_root else REPO_ROOT]
+    seen: set[Path] = set()
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS and not d.startswith(".")]
+            if "best_model.pt" not in filenames:
+                continue
+            path = (Path(dirpath) / "best_model.pt").resolve()
+            if path in seen:
+                continue
+            seen.add(path)
+            m = _guess_model_type(path)
+            if m and m not in found:
+                found[m] = path
+    return found
+
+
+def friendly_error(exc: Exception) -> str:
+    """Lỗi kỹ thuật -> câu ngắn dễ đọc cho demo."""
+    name = type(exc).__name__
+    msg = str(exc)
+    if name == "RevisionNotFoundError":
+        return "repo Hugging Face chưa có tag/revision ghi trong configs/paths.yaml (hf_model_revision)"
+    if name == "EntryNotFoundError" or "không có" in msg and "best_model.pt" in msg:
+        return "repo Hugging Face chưa có thư mục/file best_model.pt của model này"
+    if name in ("RepositoryNotFoundError", "GatedRepoError", "HFValidationError") or " 401 " in msg or "401 Client Error" in msg:
+        has_token = bool(os.environ.get("HF_TOKEN"))
+        return ("token trong .env chưa có quyền đọc repo Hugging Face (cần được thêm vào tổ chức)" if has_token
+                else "repo Hugging Face là private, cần HF_TOKEN trong .env")
+    if name in ("LocalEntryNotFoundError", "ConnectionError", "OfflineModeIsEnabled") or "Connection" in msg:
+        return "không kết nối được Hugging Face"
+    if name == "FileNotFoundError":
+        return "chưa có file checkpoint"
+    if name == "ModuleNotFoundError":
+        return f"thiếu thư viện ({msg}); chạy pip install -r requirements.txt"
+    first = msg.strip().splitlines()[0] if msg.strip() else ""
+    return f"{name}: {first[:160]}"
+
+
 def load_all_bamibert(
     models: list[str] | None = None,
     source: str = "auto",
@@ -224,26 +303,128 @@ def load_all_bamibert(
     repo_id: str | None = None,
     revision: str | None = None,
 ) -> tuple[dict[str, BamiBertPredictor], dict[str, str]]:
-    """Nạp nhiều model của C cùng lúc. Trả về ``({model: predictor}, {model: lỗi})``.
+    """Nạp nhiều model của C cùng lúc. Trả về ``({model: predictor}, {model: lỗi dễ đọc})``.
 
-    ``source``: ``local`` (models/<run>/best_model.pt), ``hub`` (HF Hub) hoặc ``auto``
-    (có checkpoint local thì dùng, không thì tải từ Hub).
-    Một model lỗi không ảnh hưởng các model còn lại.
+    ``source``: ``local`` (tìm best_model.pt trên máy, xem ``find_local_checkpoints``),
+    ``hub`` (HF Hub) hoặc ``auto`` (model nào có file local thì dùng, còn lại thử tải từ Hub
+    nếu ``hf_model_repo`` được cấu hình). Một model lỗi không ảnh hưởng các model còn lại.
     """
+    from src.common.config import get_setting
+
     loaded: dict[str, BamiBertPredictor] = {}
     errors: dict[str, str] = {}
+    local = find_local_checkpoints(models_dir) if source in ("local", "auto") else {}
+    hub_repo = (repo_id or get_setting("hf_model_repo") or "").strip()
     for m in models or BAMIBERT_MODELS:
-        local = local_checkpoint_path(m, models_dir)
         try:
-            if source == "local" or (source == "auto" and local.is_file()):
-                if not local.is_file():
-                    raise FileNotFoundError(f"Chưa có {local}")
-                loaded[m] = load_bamibert(checkpoint=local)
+            if m in local:
+                loaded[m] = load_bamibert(checkpoint=local[m])
+            elif source == "local" or not hub_repo:
+                errors[m] = "chưa tìm thấy best_model.pt trên máy"
             else:
-                loaded[m] = load_bamibert(model=m, repo_id=repo_id, revision=revision)
+                loaded[m] = load_bamibert(model=m, repo_id=hub_repo, revision=revision)
         except Exception as exc:  # noqa: BLE001
-            errors[m] = f"{type(exc).__name__}: {exc}"
+            errors[m] = friendly_error(exc)
     return loaded, errors
+
+
+# ---------------------------------------------------------------------------
+# Kết quả có sẵn trong predictions/ (khi chưa có checkpoint của C)
+# ---------------------------------------------------------------------------
+PRED_FILE_KEYS = {
+    "bamibert_m1": "pred_bamibert_m1_{split}.csv",
+    "bamibert_m3": "pred_bamibert_m3_{split}.csv",
+    "bamibert_m6": "pred_bamibert_m6_{split}.csv",
+    "bamibert_bilstm": "pred_bilstm_{split}.csv",
+    "tfidf": "pred_tfidf_{split}.csv",
+    "llm_zeroshot": "pred_llm_zeroshot_{split}.csv",
+}
+
+
+def _text_key(text: str) -> str:
+    return " ".join(str(text).split()).lower()
+
+
+def load_prediction_lookup(split: str = "val") -> dict:
+    """Đọc gold_<split>.csv + predictions/pred_*_<split>.csv mà C, B đã sinh.
+
+    Trả về ``{"texts": [...], "gold": {key: labels}, "methods": {method_key: {key: labels}}}``,
+    với ``key`` là bình luận đã gộp khoảng trắng, chữ thường. Thiếu file gold thì trả dict rỗng.
+    Dùng để demo vẫn hiện M1/M3/M6/BiLSTM cho bình luận thuộc tập val khi máy chưa có checkpoint.
+    """
+    from src.common.config import get_path
+    from src.common.io import read_gold, read_pred
+
+    gold_path = get_path("processed_dir") / f"gold_{split}.csv"
+    if not gold_path.is_file():
+        return {}
+    gold = read_gold(gold_path)
+    id2key = dict(zip(gold["id"], (_text_key(t) for t in gold["text"])))
+    out = {
+        "texts": gold["text"].tolist(),
+        "gold": {id2key[r["id"]]: {a: r[a] for a in ASPECTS} for r in gold.to_dict("records")},
+        "methods": {},
+    }
+    pred_dir = get_path("predictions_dir")
+    for key, pattern in PRED_FILE_KEYS.items():
+        path = pred_dir / pattern.format(split=split)
+        if not path.is_file():
+            continue
+        try:
+            pred = read_pred(path)
+        except Exception:  # noqa: BLE001 - file hỏng thì bỏ qua cột đó
+            continue
+        table = {}
+        for r in pred.to_dict("records"):
+            k = id2key.get(r["id"])
+            if k is not None:
+                table[k] = {a: r[a] for a in ASPECTS}
+        if table:
+            out["methods"][key] = table
+    return out
+
+
+def lookup_labels(lookup: dict, method_key: str, text: str) -> dict | None:
+    """Nhãn có sẵn trong file dự đoán cho đúng bình luận này (None nếu không có)."""
+    return (lookup.get("methods", {}).get(method_key) or {}).get(_text_key(text))
+
+
+# ---------------------------------------------------------------------------
+# LLM zero-shot (D)
+# ---------------------------------------------------------------------------
+def llm_status(provider: str = "gemini") -> tuple[bool, str]:
+    """(dùng được không, ghi chú): kiểm tra SDK và API key, không gọi API."""
+    from src.llm.backends import _KEY_ENV, DEFAULT_MODELS
+
+    try:
+        if provider == "gemini":
+            import google.genai  # noqa: F401
+        else:
+            __import__(provider)
+    except ImportError:
+        sdk = {"gemini": "google-genai"}.get(provider, provider)
+        return False, f"chưa cài SDK, chạy `python -m pip install {sdk}`"
+    if not (os.environ.get(_KEY_ENV[provider]) or os.environ.get("LLM_API_KEY")):
+        return False, f"chưa có API key, điền `LLM_API_KEY=...` (hoặc `{_KEY_ENV[provider]}`) vào `.env`"
+    return True, f"{provider}/{DEFAULT_MODELS[provider]}"
+
+
+def llm_predict_text(text: str, prompt: str = "zeroshot", provider: str = "gemini",
+                     model: str | None = None) -> dict:
+    """Gọi LLM cho một bình luận (mất vài giây, tốn lượt gọi API).
+
+    Trả ``{"labels", "raw", "warnings", "model", "latency_ms"}``. Lỗi API thì raise.
+    """
+    from src.llm.backends import make_llm
+    from src.llm.parse import parse_response
+    from src.llm.predict import load_prompt
+
+    llm, model_name = make_llm(provider, model)
+    t0 = time.perf_counter()
+    raw = llm(load_prompt(prompt), text)
+    labels, warns = parse_response(raw)
+    return {"labels": labels, "raw": raw, "warnings": warns, "model": f"{provider}/{model_name}",
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
 
 
 # ---------------------------------------------------------------------------
