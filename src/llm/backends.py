@@ -22,7 +22,7 @@ PROVIDERS = ["gemini", "anthropic", "openai"]
 
 # Model mặc định cho từng nhà cung cấp; đổi bằng --model.
 DEFAULT_MODELS = {
-    "gemini": "gemini-flash-latest",   # alias luôn trỏ tới bản Flash mới nhất
+    "gemini": "gemini-3.6-flash",   # alias luôn trỏ tới bản Flash mới nhất
     "anthropic": "claude-opus-5-5",
     "openai": "gpt-5-mini",
 }
