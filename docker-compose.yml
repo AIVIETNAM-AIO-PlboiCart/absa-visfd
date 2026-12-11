@@ -1,0 +1,40 @@
+# Chạy dự án bằng Docker, không cần cài Python trên máy.
+# Xem hướng dẫn: docs/docker.md
+#
+# Thư mục repo được gắn vào /app, nên:
+# - sửa code trên máy là container thấy ngay (tải lại trang demo là được);
+# - data/, models/, predictions/, results/ dùng chung giữa máy và container;
+# - API key, HF_TOKEN đọc từ file .env ở gốc repo.
+
+x-common: &common
+  build: .
+  image: absa-visfd:latest
+  working_dir: /app
+  volumes:
+    - .:/app
+    - hf-cache:/root/.cache/huggingface   # model tải từ Hugging Face được giữ lại giữa các lần chạy
+  env_file:
+    - path: .env
+      required: false
+
+services:
+  demo:
+    <<: *common
+    ports:
+      - "8501:8501"
+    command: streamlit run demo/app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true
+
+  api:
+    <<: *common
+    ports:
+      - "8000:8000"
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+
+  # Chạy lệnh bất kỳ: docker compose run --rm app <lệnh>
+  app:
+    <<: *common
+    profiles: ["tools"]
+    command: bash
+
+volumes:
+  hf-cache:

@@ -59,7 +59,7 @@ def _mtime(path: Path) -> float:
     return path.stat().st_mtime if path.is_file() else 0.0
 
 
-@st.cache_resource(show_spinner="Đang nạp các model BamiBERT (C)...")
+@st.cache_resource(show_spinner="Đang nạp các model BamiBERT ...")
 def get_c_models(cache_key: tuple):
     # cache_key = các file best_model.pt tìm thấy + thời điểm sửa: C train lại / thêm file -> tự nạp lại.
     # Model có file trên máy thì dùng file đó; model chưa có thì thử tải từ HF Hub (nếu cấu hình hf_model_repo).
@@ -95,7 +95,7 @@ LLM_TITLE = "LLM zero-shot (D)"
 LLM_BATCH_MAX = 20
 
 
-@st.cache_resource(show_spinner="Đang nạp TF-IDF (B)...")
+@st.cache_resource(show_spinner="Đang nạp TF-IDF...")
 def get_tfidf(path: str, mtime: float):  # mtime: train lại thì tự nạp lại
     return load_tfidf(path)
 
@@ -116,7 +116,7 @@ Mọi phương pháp dùng chung bước tiền xử lý của A và được ch
 
 
 def load_models():
-    """Tự nạp mọi model có sẵn, không cần chọn: M1, M3, M6, BiLSTM (C) và TF-IDF (B).
+    """Tự nạp mọi model có sẵn, không cần chọn: M1, M3, M6, BiLSTM và TF-IDF .
 
     C: tìm best_model.pt trên máy (models/bamibert_<m>/ hoặc bất kỳ thư mục nào trong repo),
     chưa có thì thử tải từ HF Hub (configs/paths.yaml).
@@ -136,7 +136,7 @@ def load_models():
     key = tuple(sorted((m, str(p), _mtime(p)) for m, p in found.items())) + (hub, st.session_state.get("retry", 0))
     berts, errors = get_c_models(key)
     for m in BAMIBERT_MODELS:
-        name = f"{BAMIBERT_LABEL[m]} (C)"
+        name = f"{BAMIBERT_LABEL[m]}"
         if m in berts:
             score = berts[m].info.get("best_score")
             src = Path(berts[m].source)
@@ -152,11 +152,11 @@ def load_models():
     if tf_path.is_file():
         try:
             tfidf = get_tfidf(str(tf_path), _mtime(tf_path))
-            status.append(("TF-IDF (B)", True, getattr(tfidf, "config_name", "combo_prep")))
+            status.append(("TF-IDF", True, getattr(tfidf, "config_name", "combo_prep")))
         except Exception as exc:  # noqa: BLE001
-            status.append(("TF-IDF (B)", False, f"{type(exc).__name__}: {exc}"))
+            status.append(("TF-IDF", False, f"{type(exc).__name__}: {exc}"))
     else:
-        status.append(("TF-IDF (B)", False,
+        status.append(("TF-IDF", False,
                        "cần `models/tfidf/model_tfidf.joblib`, sinh bằng "
                        "`python -m src.tfidf.train --config combo_prep --split val --name tfidf`"))
     ok, note = llm_status()
@@ -171,7 +171,7 @@ def show_status(status):
         if missing and st.button("🔄 Thử nạp lại model", help="Sau khi thêm file model hoặc sửa HF_TOKEN trong .env"):
             st.session_state["retry"] = st.session_state.get("retry", 0) + 1
             st.rerun()
-        st.markdown("- ✅ **Rule-based (A)**: luôn chạy, không cần model")
+        st.markdown("- ✅ **Rule-based **: luôn chạy, không cần model")
         for name, ok, note in status:
             st.markdown(f"- {'✅' if ok else '⚠️'} **{name}**" + (f": {note}" if note else ""))
         st.caption(
@@ -208,9 +208,9 @@ def tab_single(berts, tfidf):
 #         st.session_state["comment"] = random.choice(lk["texts"])
     text = st.text_area("Bình luận", key="comment", height=100,
                             placeholder="Nhập bình luận, ví dụ: Máy chạy mượt, pin trâu nhưng camera chụp đêm tệ")
-    if not text.strip():
-        st.info("Nhập một bình luận để phân tích.")
-        return
+#     if not text.strip():
+#         st.info("Nhập một bình luận để phân tích.")
+#         return
 
     res = analyze(text, tfidf=tfidf, berts=berts)
     # Model chưa có checkpoint trên máy: lấy kết quả C/B đã chạy sẵn trong predictions/pred_*_val.csv
@@ -239,23 +239,23 @@ def tab_single(berts, tfidf):
             except Exception as exc:  # noqa: BLE001
                 llm_error = f"{type(exc).__name__}: {str(exc)[:300]}"
 
-    st.markdown("**Bước 1. Tiền xử lý (A):** chuẩn hóa teencode, Unicode, chữ kéo dài")
-    c1, c2 = st.columns(2)
-    c1.caption("Văn bản gốc")
-    c1.code(res["text"], language=None, wrap_lines=True)
-    c2.caption("Sau tiền xử lý (`text_norm`)")
-    c2.code(res["text_norm"], language=None, wrap_lines=True)
+#     st.markdown("**Bước 1. Tiền xử lý (A):** chuẩn hóa teencode, Unicode, chữ kéo dài")
+#     c1, c2 = st.columns(2)
+#     c1.caption("Văn bản gốc")
+#     c1.code(res["text"], language=None, wrap_lines=True)
+#     c2.caption("Sau tiền xử lý (`text_norm`)")
+#     c2.code(res["text_norm"], language=None, wrap_lines=True)
 
-    st.markdown("**Bước 2. Dự đoán (khía cạnh, cảm xúc) của mọi phương pháp**")
+    st.markdown("**Dự đoán (khía cạnh, cảm xúc) của mọi phương pháp**")
     methods = res["methods"]
     star = lambda k: "*" if k in from_file else ""  # noqa: E731
-    columns: list[tuple[str, str]] = [("Rule-based (A)", "rule_based")]
+    columns: list[tuple[str, str]] = [("Rule-based", "rule_based")]
     if "tfidf" in methods:
-        columns.append((f"TF-IDF (B){star('tfidf')}", "tfidf"))
+        columns.append((f"TF-IDF{star('tfidf')}", "tfidf"))
     for m in BAMIBERT_MODELS:
         k = f"bamibert_{m}"
         if k in methods:
-            columns.append((f"{BAMIBERT_LABEL[m]} (C){star(k)}", k))
+            columns.append((f"{BAMIBERT_LABEL[m]}{star(k)}", k))
     if "llm_zeroshot" in methods:
         columns.append((f"{LLM_TITLE}{star('llm_zeroshot')}", "llm_zeroshot"))
 #     m6 = methods.get("bamibert_m6")
@@ -276,16 +276,16 @@ def tab_single(berts, tfidf):
     if hide_none:
         df = df[(df[label_cols] != SENT_BADGE[NONE]).any(axis=1)]
     st.dataframe(df, hide_index=True, use_container_width=True)
-    notes = ["Số sau nhãn là độ tin cậy của model (rule-based không có). Ô “–” là model cho rằng khía cạnh không được nhắc."]
-    if from_file:
-        notes.append("Cột có dấu * lấy từ kết quả đã chạy sẵn trên tập val (`predictions/pred_*_val.csv`), "
-                     "vì máy chưa có checkpoint để chạy trực tiếp.")
-    st.caption(" ".join(notes))
+    #notes = ["Số sau nhãn là độ tin cậy của model (rule-based không có). Ô “–” là model cho rằng khía cạnh không được nhắc."]
+#     if from_file:
+#         notes.append("Cột có dấu * lấy từ kết quả đã chạy sẵn trên tập val (`predictions/pred_*_val.csv`), "
+#                      "vì máy chưa có checkpoint để chạy trực tiếp.")
+#     st.caption(" ".join(notes))
 
     lat = " · ".join(f"{title.split(' (')[0]} {methods[key]['latency_ms']} ms"
                      for title, key in columns if methods[key].get("latency_ms") is not None)
-    st.caption(f"Độ trễ: {lat}")
-    missing = (["TF-IDF (B)"] if "tfidf" not in methods else []) + [
+#     st.caption(f"Độ trễ: {lat}")
+    missing = (["TF-IDF"] if "tfidf" not in methods else []) + [
         BAMIBERT_LABEL[m] for m in BAMIBERT_MODELS if f"bamibert_{m}" not in methods
     ]
     if llm_error:
@@ -296,18 +296,18 @@ def tab_single(berts, tfidf):
 #         hint = (" Bấm “🎲 Bình luận từ tập val” để xem kết quả M1/M3/M6 đã chạy sẵn, hoặc mở “Trạng thái model” để biết cần file nào."
 #                 if lk else " Mở mục “Trạng thái model” ở đầu trang để biết cần file nào.")
         st.info(f"Chưa có kết quả {', '.join(missing)} cho bình luận này.{hint}")
-    with st.expander("Các phương pháp là gì?"):
-        st.markdown(MODEL_GUIDE)
+#     with st.expander("Các phương pháp là gì?"):
+#         st.markdown(MODEL_GUIDE)
 
-    llm_res = methods.get("llm_zeroshot")
-    if llm_res and llm_res.get("raw") is not None:
-        with st.expander(f"Câu trả lời thô của LLM ({llm_res.get('model', '')})"):
-            st.code(llm_res["raw"], language="json", wrap_lines=True)
-            for w in llm_res.get("warnings", []):
-                st.warning(w)
-
-    with st.expander("JSON trả về (giống API `/predict`)"):
-        st.json(res)
+#     llm_res = methods.get("llm_zeroshot")
+#     if llm_res and llm_res.get("raw") is not None:
+#         with st.expander(f"Câu trả lời thô của LLM ({llm_res.get('model', '')})"):
+#             st.code(llm_res["raw"], language="json", wrap_lines=True)
+#             for w in llm_res.get("warnings", []):
+#                 st.warning(w)
+#
+#     with st.expander("JSON trả về (giống API `/predict`)"):
+#         st.json(res)
 
 
 # ---------------------------------------------------------------------------
@@ -357,16 +357,16 @@ def tab_batch(berts, tfidf):
     if not texts:
         return
 
-    options = {"Rule-based (A)": ("rule_based", None)}
+    options = {"Rule-based ": ("rule_based", None)}
     if tfidf is not None:
-        options["TF-IDF (B)"] = ("tfidf", None)
+        options["TF-IDF "] = ("tfidf", None)
     for m in BAMIBERT_MODELS:
         if m in berts:
-            options[f"{BAMIBERT_LABEL[m]} (C)"] = ("bamibert", berts[m])
+            options[f"{BAMIBERT_LABEL[m]}"] = ("bamibert", berts[m])
         elif lk and all(lookup_labels(lk, f"bamibert_{m}", t) is not None for t in texts):
-            options[f"{BAMIBERT_LABEL[m]} (C)*"] = ("file", f"bamibert_{m}")
+            options[f"{BAMIBERT_LABEL[m]}*"] = ("file", f"bamibert_{m}")
     if tfidf is None and lk and all(lookup_labels(lk, "tfidf", t) is not None for t in texts):
-        options["TF-IDF (B)*"] = ("file", "tfidf")
+        options["TF-IDF*"] = ("file", "tfidf")
     if lk and all(lookup_labels(lk, "llm_zeroshot", t) is not None for t in texts):
         options[f"{LLM_TITLE}*"] = ("file", "llm_zeroshot")
     elif llm_status()[0] and len(texts) <= LLM_BATCH_MAX:
@@ -475,7 +475,7 @@ def tab_data_eval():
         )
         return
 
-    st.subheader("Dữ liệu UIT-ViSFD (A)")
+    st.subheader("Dữ liệu UIT-ViSFD")
     splits = {"train": gold_train, "val": gold_val}
     split = st.radio("Tập", [s for s, p in splits.items() if p.exists()], horizontal=True)
     gold = load_gold_cached(str(splits[split]))
@@ -552,17 +552,17 @@ def tab_data_eval():
 
 def main():
     st.title("📱 ABSA cho bình luận điện thoại tiếng Việt")
-    st.caption("UIT-ViSFD · 10 khía cạnh · tiền xử lý + rule-based (A) · TF-IDF + LR (B) · "
-               "BamiBERT BiLSTM/M1/M3/M6 (C) · LLM zero-shot (D)")
+    st.caption("UIT-ViSFD · 10 khía cạnh · tiền xử lý + rule-based · TF-IDF + LR · "
+               "BamiBERT BiLSTM/M1/M3/M6  · LLM zero-shot")
     berts, tfidf, status = load_models()
     show_status(status)
-    t1, t2, t3 = st.tabs(["Một bình luận", "Nhiều bình luận", "Dữ liệu & đánh giá"])
-    with t1:
-        tab_single(berts, tfidf)
-    with t2:
-        tab_batch(berts, tfidf)
-    with t3:
-        tab_data_eval()
+#     t1 = st.tabs(["Một bình luận"])
+#     with t1:
+    tab_single(berts, tfidf)
+#     with t2:
+#         tab_batch(berts, tfidf)
+#     with t3:
+#         tab_data_eval()
 
 
 main()
