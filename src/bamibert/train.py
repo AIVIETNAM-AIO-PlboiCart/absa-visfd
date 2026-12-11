@@ -424,11 +424,7 @@ def run_training(
         if args.output_dir
         else get_path("models_dir") / run_name
     )
-    pred_out = (
-        Path(args.pred_out)
-        if args.pred_out
-        else get_path("predictions_dir") / f"pred_{run_name}_val.csv"
-    )
+    pred_out = Path(args.pred_out) if args.pred_out else None
 
     # Đọc và kiểm tra checkpoint resume TRƯỚC khi ghi đè thư mục output_dir
     resume_path = _resolve_resume_path(args.resume, output_dir)
@@ -737,7 +733,8 @@ def run_training(
                 )
                 break
 
-    # Đánh giá lại bằng best_model.pt và xuất file dự đoán trên tập val
+    # Đánh giá lại bằng best_model.pt trên val để kiểm tra checkpoint đã chọn.
+    # Không ghi prediction val mặc định; mọi prediction dùng cho báo cáo đều là test.
     if best_path.exists():
         best_ckpt = torch.load(best_path, map_location="cpu", weights_only=False)
         if best_ckpt.get("model_type") != args.model:
@@ -758,13 +755,9 @@ def run_training(
         show_progress=False,
     )
 
-    if not args.no_save_pred:
+    if pred_out is not None and not args.no_save_pred:
         write_pred(pred_df, pred_out)
-        print(f"\nĐã lưu dự đoán tập val tại: {pred_out}")
-        print(
-            f"Chấm điểm chuẩn bằng: python evaluate.py --gold data/processed/gold_val.csv "
-            f"--pred {pred_out} --name {run_name}_val"
-        )
+        print(f"\nĐã lưu prediction val phục vụ debug tại: {pred_out}")
 
     return {
         "best_epoch": best_epoch,
@@ -774,7 +767,7 @@ def run_training(
         "final_val_metrics": final_val_metrics,
         "best_model_path": str(best_path),
         "last_checkpoint_path": str(last_path),
-        "pred_path": None if args.no_save_pred else str(pred_out),
+        "pred_path": str(pred_out) if pred_out is not None and not args.no_save_pred else None,
     }
 
 
@@ -816,8 +809,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--raw_text", action="store_true", help="Dùng cột text gốc trong gold_*.csv")
     p.add_argument("--train_file", default=None, help="Tùy chọn: đường dẫn CSV train riêng")
     p.add_argument("--val_file", default=None, help="Tùy chọn: đường dẫn CSV val riêng")
-    p.add_argument("--pred_out", default=None, help="Tùy chọn: file CSV dự đoán đầu ra trên val")
-    p.add_argument("--no_save_pred", action="store_true", help="Không ghi file dự đoán sau khi train")
+    p.add_argument("--pred_out", default=None, help="Tùy chọn debug: ghi prediction val; không dùng cho báo cáo")
+    p.add_argument("--no_save_pred", action="store_true", help="Không ghi prediction val")
     args = p.parse_args(argv)
 
     if args.epochs < 1:
