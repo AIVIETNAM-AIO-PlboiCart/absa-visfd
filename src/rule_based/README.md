@@ -2,7 +2,7 @@
 
 **Chủ thư mục:** A
 
-Từ điển từ khóa khía cạnh + sentiment lexicon + xử lý phủ định đơn giản. Không huấn luyện mô hình, chỉ dùng cột `text`. Output: `predictions/pred_rule_val.csv` (tuning), `pred_rule_test.csv` (cuối dự án).
+Từ điển từ khóa khía cạnh + sentiment lexicon + xử lý phủ định đơn giản. Không huấn luyện mô hình, chỉ dùng cột `text`. Output báo cáo: `predictions/pred_rule_test.csv`.
 
 ## File
 
@@ -25,12 +25,12 @@ predict_text("Màn hình đẹp nhưng pin tụt nhanh")   # {'SCREEN': 'positiv
 ## Cách chạy (từ gốc repo)
 
 ```bash
-python -m src.rule_based.predict --split val
-python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_rule_val.csv --name rule_val
+python -m src.rule_based.predict --split test
+python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_rule_test.csv --name rule_test
 python -m src.rule_based.analyze --aspect BATTERY --sentiment negative
 ```
 
-**Không chấm test**: file test chỉ sinh một lần bằng `--split test` vào cuối dự án, Leader chấm.
+Metric báo cáo chỉ được tính trên `gold_test.csv` và `pred_rule_test.csv`.
 
 ## Luật
 

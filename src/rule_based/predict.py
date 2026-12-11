@@ -1,7 +1,7 @@
 """Dự đoán một split bằng baseline rule-based và ghi file pred.
 
 Cách gọi (từ gốc repo):
-    python -m src.rule_based.predict --split val
+    python -m src.rule_based.predict --split test
 
 Output: predictions/pred_rule_<split>.csv
 
@@ -22,7 +22,7 @@ from .model import RuleBasedABSA
 def main(argv=None) -> None:
     setup_console()
     p = argparse.ArgumentParser(description="Baseline rule-based, ghi file dự đoán")
-    p.add_argument("--split", default="val", choices=["val", "test"])
+    p.add_argument("--split", default="test", choices=["val", "test"], help="Split cần dự đoán; mặc định là test")
     args = p.parse_args(argv)
 
     data = read_gold(get_path("processed_dir") / f"gold_{args.split}.csv")
