@@ -27,9 +27,13 @@ transformers==5.5.0
 huggingface_hub>=0.23
 
 # --- LLM (D) ---
-# (add the SDK of the chosen LLM provider)
+# Install only the SDK of the provider you use (src/llm/backends.py)
+google-genai
+# anthropic
+# openai
 
 # --- API + demo (D) ---
 fastapi
 uvicorn
+httpx  # FastAPI TestClient in tests/test_api.py
 streamlit
