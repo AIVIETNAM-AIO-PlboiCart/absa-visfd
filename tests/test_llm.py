@@ -89,6 +89,22 @@ def test_run_va_cache(tmp_path, data, monkeypatch):
     pd.testing.assert_frame_equal(pred, pred2)
 
 
+def test_call_with_retry_has_three_retries_and_backoff(monkeypatch):
+    calls = []
+    waits = []
+
+    def failing_llm(system, text):
+        calls.append((system, text))
+        raise RuntimeError("temporary failure")
+
+    monkeypatch.setattr(predict.time, "sleep", waits.append)
+    with pytest.raises(RuntimeError, match="temporary failure"):
+        predict.call_with_retry(failing_llm, "system", "text")
+
+    assert len(calls) == 4
+    assert waits == [2, 4, 8]
+
+
 def test_main_ghi_file_pred_dung_format(tmp_path, monkeypatch):
     processed, splits, preds, results = (tmp_path / d for d in ("processed", "splits", "pred", "res"))
     processed.mkdir()

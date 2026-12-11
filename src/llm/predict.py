@@ -66,15 +66,15 @@ def _read_cache(path: Path) -> dict[str, str]:
     return cache
 
 
-def call_with_retry(llm: LLMCall, system: str, text: str, tries: int = 6) -> str:
-    """Gọi LLM, lỗi (vd. 429 quá giới hạn, 503) thì chờ 5, 10, 20, 40, 60 giây rồi thử lại."""
+def call_with_retry(llm: LLMCall, system: str, text: str, tries: int = 4) -> str:
+    """Gọi LLM, lỗi thì retry tối đa 3 lần, chờ lần lượt 2, 4 và 8 giây."""
     for attempt in range(tries):
         try:
             return llm(system, text)
         except Exception as e:  # noqa: BLE001  mỗi SDK có lớp lỗi riêng
             if attempt == tries - 1:
                 raise
-            wait = min(60, 5 * 2 ** attempt)
+            wait = 2 ** (attempt + 1)
             print(f"  lỗi API ({type(e).__name__}: {str(e)[:120]}), thử lại sau {wait}s", file=sys.stderr)
             time.sleep(wait)
     raise AssertionError("unreachable")
