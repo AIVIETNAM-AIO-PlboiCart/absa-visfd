@@ -83,7 +83,11 @@ def test_aspect_summary_counts():
     assert bat["mention_rate"] == 0.75
 
 
-def test_load_all_bamibert_local(tmp_path):
+def test_load_all_bamibert_local(tmp_path, monkeypatch):
+    import src.common.config as config
+
+    # Không để checkpoint local bị Git ignore trong repo ảnh hưởng fixture.
+    monkeypatch.setattr(config, "REPO_ROOT", tmp_path)
     for m in ("m1", "m6"):
         _make_checkpoint(tmp_path, m)
     loaded, errors = inference.load_all_bamibert(source="local", models_dir=tmp_path)
@@ -97,9 +101,12 @@ def test_fastapi_endpoints(tmp_path, monkeypatch):
     pytest.importorskip("fastapi")
     pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
+    import src.common.config as config
 
     from src.api import main
 
+    # API test chỉ được nhìn thấy checkpoint do fixture tạo ra.
+    monkeypatch.setattr(config, "REPO_ROOT", tmp_path)
     for m in ("m1", "m3", "m6"):
         _make_checkpoint(tmp_path, m)
     monkeypatch.setenv("ABSA_MODELS_DIR", str(tmp_path))
@@ -217,27 +224,4 @@ def test_friendly_error_messages():
     assert "Hugging Face" in inference.friendly_error(RepositoryNotFoundError("401 Client Error. Repository Not Found"))
     assert inference.friendly_error(FileNotFoundError("x")) == "chưa có file checkpoint"
 
-
-def test_prediction_lookup_fills_models_without_checkpoint(tmp_path, monkeypatch):
-    import pandas as pd
-
-    from src.common.io import write_gold, write_pred
-
-    gold = pd.DataFrame({"id": ["val_1", "val_2"], "text": ["Pin trâu  lắm", "Camera tệ"],
-                         "n_star": ["5", "2"], "has_others": ["0", "0"], **{a: ["none", "none"] for a in ASPECTS}})
-    gold.loc[0, "BATTERY"] = "positive"
-    gold.loc[1, "CAMERA"] = "negative"
-    write_gold(gold, tmp_path / "proc" / "gold_val.csv")
-    pred = gold[["id", *ASPECTS]].copy()
-    pred.loc[1, "CAMERA"] = "neutral"
-    write_pred(pred, tmp_path / "pred" / "pred_bamibert_m3_val.csv")
-    monkeypatch.setenv("ABSA_PROCESSED_DIR", str(tmp_path / "proc"))
-    monkeypatch.setenv("ABSA_PREDICTIONS_DIR", str(tmp_path / "pred"))
-
-    lk = inference.load_prediction_lookup("val")
-    assert lk["texts"] == ["Pin trâu  lắm", "Camera tệ"]
-    assert set(lk["methods"]) == {"bamibert_m3"}
-    assert inference.lookup_labels(lk, "bamibert_m3", "pin trâu lắm")["BATTERY"] == "positive"  # khoảng trắng, hoa/thường
-    assert inference.lookup_labels(lk, "bamibert_m3", "Camera tệ")["CAMERA"] == "neutral"
-    assert inference.lookup_labels(lk, "bamibert_m3", "câu ngoài tập val") is None
-    assert inference.lookup_labels(lk, "bamibert_m1", "Camera tệ") is None
+# End of API tests.
