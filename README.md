@@ -11,12 +11,12 @@ Input: một bình luận tiếng Việt. Output: các cặp *(khía cạnh, c�
 
 So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 
-| Phương pháp | Thư mục | File dự đoán (val / test) |
+| Phương pháp | Thư mục | File dự đoán dùng để báo cáo |
 |---|---|---|
-| Rule-based (từ khóa + lexicon) | `src/rule_based/` | `pred_rule_val.csv` / `pred_rule_test.csv` |
-| TF-IDF + LR/SVM | `src/tfidf/` | `pred_tfidf_val.csv` / `pred_tfidf_test.csv` |
-| BamiBERT multi-task (BiLSTM + M1/M3/M6) | `src/bamibert/` | `pred_bamibert_<model>_val.csv` / `pred_bamibert_<model>_test.csv` |
-| LLM zero/few-shot | `src/llm/` | `pred_llm_<kiểu>_val.csv` / `pred_llm_<kiểu>_test.csv` |
+| Rule-based (từ khóa + lexicon) | `src/rule_based/` | `pred_rule_test.csv` |
+| TF-IDF + LR/SVM | `src/tfidf/` | `pred_tfidf_test.csv` |
+| BamiBERT multi-task (BiLSTM + M1/M3/M6) | `src/bamibert/` | `pred_bamibert_<model>_test.csv` |
+| LLM zero/few-shot | `src/llm/` | `pred_llm_<kiểu>_test.csv` |
 
 ## Trạng thái dự án
 
@@ -29,21 +29,24 @@ So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 | EDA (`notebooks/01_eda.ipynb`) | ✅ Xong | A |
 | Tiền xử lý: chuẩn hóa (`src/preprocessing/`) | ✅ Xong ([`format_spec.md`](docs/format_spec.md) mục 7) | A |
 | Tiền xử lý: chuẩn hóa cho BamiBERT | ✅ Xong; không dùng bộ tách từ ngoài | A + C |
-| Rule-based | ✅ Xong baseline ([chi tiết](src/rule_based/README.md), Joint F1 micro 0.6922 trên val) | A |
-| TF-IDF + LR/SVM | ✅ Xong baseline ([chi tiết](src/tfidf/README.md), `combo_prep` Joint F1 micro 0.7620 trên val) | B |
+| Rule-based | ✅ Có pipeline sinh prediction test ([chi tiết](src/rule_based/README.md)) | A |
+| TF-IDF + LR/SVM | ✅ Có pipeline fit train+val và sinh prediction test ([chi tiết](src/tfidf/README.md)) | B |
 | BamiBERT | ✅ Đã có BiLSTM và các model M1/M3/M6 | C |
-| LLM, API, demo | Chưa bắt đầu | D |
+| LLM, API, demo | ✅ Đã có luồng zero-shot, FastAPI và Streamlit nhập một bình luận | D |
 
-### Baseline TF-IDF
+### Kết quả test
 
-Baseline chính thức của B dùng cấu hình `combo_prep`: word n-gram 1–3, giữ token một ký tự, tiền xử lý chung của repo và Logistic Regression `C=10` với `class_weight=balanced`.
+Mọi metric đưa vào báo cáo phải được tính bằng `evaluate.py` trên `gold_test.csv` và một file `pred_*_test.csv`. Các file prediction của tập phát triển chỉ phục vụ chọn cấu hình/checkpoint nội bộ, không phải số liệu báo cáo.
 
-| Tập val | Joint micro-F1 | Aspect micro-F1 | Sentiment accuracy |
-|---|---:|---:|---:|
-| `combo_prep` | **0.7620** | 0.8671 | 0.8788 |
-| `default` | 0.7202 | 0.8440 | 0.8533 |
+Các artifact test hiện đã kiểm tra:
 
-Code đã được kiểm định bằng toàn bộ test suite (`151 passed`). File `pred_tfidf_val.csv` dùng để tuning; `pred_tfidf_test.csv` chỉ sinh một lần bằng cấu hình đã chọn và không dùng để tuning. Xem thêm [`src/tfidf/README.md`](src/tfidf/README.md) và [`src/tfidf/EXPERIMENTS.md`](src/tfidf/EXPERIMENTS.md).
+| Artifact | Joint micro-F1 | Ghi chú |
+|---|---:|---|
+| Rule-based | 0.6789 | `pred_rule_test.csv` |
+| TF-IDF `combo_prep` | 0.7530 | fit trên `train + val`, `pred_tfidf_test.csv` |
+| BamiBERT M6 Hub artifact | 0.8464 | test-only diagnostic; cần final retrain trên `train + val` trước khi gọi là kết quả final |
+
+Xem chi tiết trong `results/summary.csv` sau mỗi lần chấm.
 
 **Việc tiếp theo:**
 - mọi người: cài môi trường (mục bên dưới), chạy `pytest`, rồi sinh dữ liệu theo mục **Quy trình chạy** (bước 1 và 2);
@@ -91,19 +94,18 @@ python scripts/download_data.py
 #    (gold + cột text_norm; file gold không bị sửa). Chạy lại mỗi khi luật tiền xử lý thay đổi.
 python -m src.preprocessing
 
-# 3. (B) Sinh prediction TF-IDF chính thức trên VAL
-python -m src.tfidf.train --config combo_prep --split val --name tfidf
+# 3. (B) Chọn cấu hình trên tập phát triển; sau đó fit lại train+val và sinh TEST
+#    Lệnh --split test tự fit trên train + val với cấu hình đã chốt.
+python -m src.tfidf.train --config combo_prep --split test --name tfidf
 
 # 4. (Leader) Chọn tập con cho LLM, sinh data/splits/llm_subset_{,val_}ids.txt
 python scripts/make_llm_subset.py
 
-# 5. (Mọi người) Chấm file dự đoán trên VAL trong lúc tuning
-python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_tfidf_val.csv --name tfidf_val
+# 5. (A) Sinh prediction rule-based cuối trên TEST
+python -m src.rule_based.predict --split test
+python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_rule_test.csv --name rule_test
 
-# 6. (B, sau khi chốt cấu hình; Leader chấm cuối dự án) Sinh prediction TEST một lần
-python -m src.tfidf.train --config combo_prep --split test --name tfidf
-
-# 7. (Leader, cuối dự án, một lần) Chấm trên TEST
+# 6. (Leader, cuối dự án, một lần) Chấm TF-IDF trên TEST
 python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_tfidf_test.csv --name tfidf_test
 ```
 
@@ -112,10 +114,10 @@ python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_t
 `evaluate.py` là **trọng tài duy nhất**: so file dự đoán với nhãn thật (gold), ghép theo `id`. Không ai tự tính F1 theo cách riêng.
 
 ```bash
-python evaluate.py --gold data/processed/gold_val.csv \
-                   --pred predictions/pred_llm_zeroshot_val.csv \
-                   --name llm_zeroshot_val \
-                   --ids data/splits/llm_subset_val_ids.txt   # tùy chọn: chỉ chấm trên tập con
+python evaluate.py --gold data/processed/gold_test.csv \
+                   --pred predictions/pred_llm_zeroshot_test.csv \
+                   --name llm_zeroshot_test \
+                   --ids data/splits/llm_subset_ids.txt   # tùy chọn: chỉ chấm trên tập con
 ```
 
 **Bước 1: kiểm tra format.** Script dừng với `LỖI FORMAT: ...` (exit code 1) nếu: sai/thiếu/thừa cột, id trùng, pred thiếu hoặc thừa id so với gold, ô có giá trị ngoài `positive/negative/neutral/none` (kể cả ô trống).
@@ -152,9 +154,9 @@ from src.common.config import get_path
 from src.common.io import read_gold, write_pred   # tự kiểm tra format
 from src.common.labels import ASPECTS
 
-gold_val = read_gold(get_path("processed_dir") / "gold_val.csv")   # KHÔNG dùng pd.read_csv trơn
+gold_test = read_gold(get_path("processed_dir") / "gold_test.csv")   # KHÔNG dùng pd.read_csv trơn
 # ... dự đoán ... df có cột: id + 10 khía cạnh, giá trị positive/negative/neutral/none
-write_pred(df, get_path("predictions_dir") / "pred_tfidf_val.csv")
+write_pred(df, get_path("predictions_dir") / "pred_tfidf_test.csv")
 ```
 
 ## Cấu trúc thư mục

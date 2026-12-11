@@ -33,11 +33,11 @@ Tắt: `Ctrl+C` (hoặc `docker compose down`).
 Mọi lệnh trong README đều chạy được bằng cách thêm `docker compose run --rm app` phía trước:
 
 ```bash
-docker compose run --rm app python -m src.rule_based.predict --split val
-docker compose run --rm app python -m src.tfidf.train --config combo_prep --split val --name tfidf
+docker compose run --rm app python -m src.rule_based.predict --split test
+docker compose run --rm app python -m src.tfidf.train --config combo_prep --split test --name tfidf
 docker compose run --rm app python -m src.llm.predict --prompt zeroshot --sleep 4
-docker compose run --rm app python evaluate.py --gold data/processed/gold_val.csv \
-    --pred predictions/pred_rule_val.csv --name rule_val
+docker compose run --rm app python evaluate.py --gold data/processed/gold_test.csv \
+    --pred predictions/pred_rule_test.csv --name rule_test
 docker compose run --rm app pytest
 docker compose run --rm app bash          # mở terminal bên trong container
 ```
