@@ -1,17 +1,18 @@
-"""Train TF-IDF + LR/SVM trên train, dự đoán một split và ghi file pred.
+"""Train TF-IDF + LR/SVM, dự đoán một split và ghi file pred.
 
 Cách gọi (từ gốc repo):
-    python -m src.tfidf.train --config default --split val
+    python -m src.tfidf.train --config default --split test
 
 Output:
     predictions/pred_tfidf[_<config>]_<split>.csv   (cấu hình default thì không có _<config>)
     models/tfidf/<config>.joblib                     (không commit)
 
 File chính thức (cấu hình đã chốt, đặt tên method bằng --name tfidf):
-    python -m src.tfidf.train --config combo_prep --split val --name tfidf
-    → predictions/pred_tfidf_val.csv, models/tfidf/model_tfidf.joblib (model cho API/demo)
+    python -m src.tfidf.train --config combo_prep --split test --name tfidf
+    → predictions/pred_tfidf_test.csv, models/tfidf/model_tfidf.joblib (model cho API/demo)
 
-KHÔNG dùng split test để tuning: chỉ sinh file test một lần với cấu hình tốt nhất.
+Không dùng split test để tuning. Khi chạy ``--split test`` sau khi chốt cấu hình,
+model được fit lại trên ``train + val`` rồi mới sinh file test.
 """
 from __future__ import annotations
 
@@ -74,7 +75,12 @@ def run(config: str, split: str, method_name: str | None = None,
         save_model: bool = True) -> dict:
     cfg = load_config(config)
     target = load_split(split)
-    model, pred, train_s, ms = fit_predict(cfg, load_split("train"), target)
+    # Development predictions fit only on train.  The explicit final test run
+    # fits on train+val after the configuration has already been selected.
+    fit_df = load_split("train")
+    if split == "test":
+        fit_df = pd.concat([fit_df, load_split("val")], ignore_index=True)
+    model, pred, train_s, ms = fit_predict(cfg, fit_df, target)
 
     out = get_path("predictions_dir") / pred_filename(config, split, method_name)
     write_pred(pred, out)

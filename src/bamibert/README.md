@@ -42,21 +42,16 @@ python -m src.bamibert.train --model m3 --epochs 30 --resume models/bamibert_m3/
 
 Nếu muốn train trên văn bản gốc (`gold_*.csv`, cột `text`), thêm cờ `--raw_text`.
 
-## 2. Suy luận và chấm điểm
+## 2. Chọn checkpoint và chấm TEST
 
-Sau khi train xong, file dự đoán tập `val` tự động lưu tại `predictions/pred_bilstm_val.csv` hoặc `predictions/pred_bamibert_<model>_val.csv`. Có thể chạy suy luận lại bất cứ lúc nào:
+Trong giai đoạn phát triển, `val` chỉ được dùng bên trong `train.py` để chọn epoch/checkpoint tốt nhất. Không dùng prediction cũ trên `val` cho demo hoặc báo cáo.
 
-```bash
-python -m src.bamibert.predict --checkpoint models/bamibert_m6/best_model.pt --split val
-python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_bamibert_m6_val.csv --name bamibert_m6_val
-```
-
-Hoặc tải checkpoint fine-tune trực tiếp từ Hugging Face Hub. Nếu bỏ qua
-`--repo_id` và `--revision`, lệnh đọc repo/tag mặc định trong `configs/paths.yaml`:
+Checkpoint fine-tune có thể tải trực tiếp từ Hugging Face Hub. Nếu bỏ qua
+`--repo_id` và `--revision`, lệnh đọc repo/tag mặc định trong `configs/paths.yaml`.
+Sau khi tải về, ưu tiên dùng file local trong `models/`:
 
 ```bash
-python -m src.bamibert.predict --model m6 --split val
-python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_bamibert_m6_val.csv --name bamibert_m6_val
+python -m src.bamibert.predict --checkpoint models/bamibert_m6/best_model.pt --split test
 ```
 
 `predict.py` kiểm tra metadata `model_type`, `model_config` và
@@ -64,10 +59,21 @@ python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_ba
 tải từ Hub được xác nhận là checkpoint fine-tune của repo này, không phải
 backbone BamiBERT gốc.
 
-Chỉ chạy trên tập `test` một lần vào cuối dự án:
+Sau khi đã chọn epoch từ `val`, train model cuối trên `train + val` trước khi chấm `test`:
 
 ```bash
-python -m src.bamibert.predict --checkpoint models/bamibert_m6/best_model.pt --split test
+python -m src.bamibert.final_train \
+  --model m6 \
+  --dev_checkpoint models/bamibert_m6/best_model.pt
+```
+
+Lệnh này sinh `models/bamibert_m6_final/final_model.pt` và `predictions/pred_bamibert_m6_test.csv`. Metric test chỉ dùng cho báo cáo cuối, không dùng để chỉnh epoch hay tham số.
+
+Chấm duy nhất prediction test:
+
+```bash
+python evaluate.py --gold data/processed/gold_test.csv \
+  --pred predictions/pred_bamibert_m6_test.csv --name bamibert_m6_test
 ```
 
 ## 3. Lưu ý

@@ -1,8 +1,8 @@
 """Script suy luận từ checkpoint BamiBERT ABSA (M1, M3, M6) và xuất file pred đúng format.
 
-Ví dụ chạy:
-    python -m src.bamibert.predict --checkpoint models/bamibert_m1/best_model.pt --split val
-    python -m src.bamibert.predict --repo_id absa-visfd-team/bamibert-absa-visfd --model m6 --split val
+Ví dụ chạy prediction cuối:
+    python -m src.bamibert.predict --checkpoint models/bamibert_m1/best_model.pt --split test
+    python -m src.bamibert.predict --repo_id absa-visfd-team/bamibert-absa-visfd --model m6 --split test
 """
 from __future__ import annotations
 
@@ -200,7 +200,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     source.add_argument("--repo_id", default=None, help="Repo model trên Hugging Face; mặc định đọc hf_model_repo")
     p.add_argument("--revision", default=get_setting("hf_model_revision"), help="Tag/commit HF; mặc định đọc hf_model_revision")
     p.add_argument("--model", choices=["bilstm", "m1", "m3", "m6"], default="m6", help="Model trong repo HF")
-    p.add_argument("--split", default="val", choices=["val", "test"], help="Split cần dự đoán")
+    p.add_argument("--split", default="test", choices=["val", "test"], help="Split cần dự đoán; mặc định là test")
     p.add_argument("--input_file", default=None, help="Tùy chọn: file CSV đầu vào riêng")
     p.add_argument("--output", default=None, help="File CSV đầu ra (mặc định predictions/pred_bamibert_<model>_<split>.csv)")
     p.add_argument("--batch_size", type=int, default=32)

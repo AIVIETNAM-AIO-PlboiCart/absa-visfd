@@ -6,6 +6,7 @@ from src.common.labels import ASPECTS, NONE, PRED_COLUMNS, VALID_VALUES
 from src.tfidf.model import TfidfABSA
 from src.tfidf.run_experiments import MAIN_COLS, evaluate_config, to_markdown
 from src.tfidf.train import load_all_configs, load_config, model_filename, pred_filename
+import src.tfidf.train as train_module
 
 TEXTS = ["Pin trâu, máy mượt", "Pin yếu quá", "Camera đẹp", "Camera mờ, giá đắt",
          "Máy lag, pin tụt nhanh", "Giá rẻ, pin ổn"] * 4
@@ -72,6 +73,33 @@ def test_default_config_and_filename():
     assert pred_filename("char", "val") == "pred_tfidf_char_val.csv"
     assert model_filename("combo_prep", "tfidf") == "model_tfidf.joblib"
     assert model_filename("combo_prep") == "combo_prep.joblib"
+
+
+def test_test_run_fits_on_train_and_val(monkeypatch, tmp_path):
+    frames = {}
+    for split, prefix in [("train", "train"), ("val", "val"), ("test", "test")]:
+        frame = _labels().iloc[:2].copy()
+        frame.insert(0, "text", [f"{prefix} text 1", f"{prefix} text 2"])
+        frame.insert(0, "id", [f"{prefix}_00001", f"{prefix}_00002"])
+        frames[split] = frame
+
+    seen = {}
+
+    def fake_fit_predict(cfg, fit, target):
+        seen["fit_ids"] = list(fit["id"])
+        pred = pd.DataFrame({a: [NONE] * len(target) for a in ASPECTS})
+        pred.insert(0, "id", target["id"].to_numpy())
+        return object(), pred, 0.0, 0.0
+
+    monkeypatch.setattr(train_module, "load_config", lambda name: _cfg())
+    monkeypatch.setattr(train_module, "load_split", lambda split: frames[split])
+    monkeypatch.setattr(train_module, "fit_predict", fake_fit_predict)
+    monkeypatch.setattr(train_module, "get_path", lambda name: tmp_path)
+    monkeypatch.setattr(train_module, "write_pred", lambda pred, path: None)
+
+    train_module.run("default", "test", save_model=False)
+
+    assert seen["fit_ids"] == ["train_00001", "train_00002", "val_00001", "val_00002"]
 
 
 def test_all_configs_fit():

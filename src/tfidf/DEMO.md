@@ -22,7 +22,7 @@ cd absa-visfd
 source .venv/bin/activate              # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python scripts/download_data.py        # nếu chưa có data/processed/gold_*.csv
-python -m src.tfidf.train --config combo_prep --split val --name tfidf
+python -m src.tfidf.train --config combo_prep --split test --name tfidf
 # → models/tfidf/model_tfidf.joblib  (khoảng 20 MB; cấu hình combo_prep)
 ```
 

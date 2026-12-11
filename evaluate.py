@@ -1,10 +1,10 @@
 """Trọng tài duy nhất: chấm mọi file dự đoán theo cùng một cách.
 
-Cách gọi:
-    python evaluate.py --gold data/processed/gold_val.csv \
-                       --pred predictions/pred_tfidf_val.csv \
-                       --name tfidf_val \
-                       [--ids data/splits/llm_subset_val_ids.txt] \
+Cách gọi báo cáo cuối:
+    python evaluate.py --gold data/processed/gold_test.csv \
+                       --pred predictions/pred_tfidf_test.csv \
+                       --name tfidf_test \
+                       [--ids data/splits/llm_subset_ids.txt] \
                        [--out results/]
 
 Mỗi bình luận là một tập cặp (khía cạnh, cảm xúc), bỏ qua ô `none`.
@@ -202,8 +202,11 @@ def write_results(res: dict, errors: pd.DataFrame, out: Path, name: str,
     new = pd.DataFrame([row])[SUMMARY_COLUMNS]
     summary_path = out / "summary.csv"
     if summary_path.exists():
-        new = pd.concat([pd.read_csv(summary_path, encoding=RESULT_ENCODING), new],
-                        ignore_index=True)
+        try:
+            previous = pd.read_csv(summary_path, encoding=RESULT_ENCODING)
+        except pd.errors.EmptyDataError:
+            previous = pd.DataFrame(columns=SUMMARY_COLUMNS)
+        new = pd.concat([previous, new], ignore_index=True)
     csv_opts = {"index": False, "encoding": RESULT_ENCODING, "lineterminator": "\n"}
     new.round(4).to_csv(summary_path, **csv_opts)
     res["per_aspect"].round(4).to_csv(out / f"per_aspect_{name}.csv", **csv_opts)

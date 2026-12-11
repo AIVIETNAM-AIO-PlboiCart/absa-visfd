@@ -76,5 +76,5 @@ Chênh lệch khoảng 0.5 điểm trên 1112 bình luận nằm trong vùng nhi
 ## Chưa làm / để sau
 
 - **2.4 Hai tầng** (phát hiện khía cạnh rồi phân loại cảm xúc): chưa làm, là bước tùy chọn.
-- **2.6 Đã chốt `combo_prep`**: Joint F1 cao nhất, hơn các cấu hình khác có ý nghĩa thống kê. File `predictions/pred_tfidf_val.csv` và `pred_tfidf_test.csv` sinh bằng `python -m src.tfidf.train --config combo_prep --split {val,test} --name tfidf`. Test **không** tự chấm. Baseline Task 1 giữ ở `pred_tfidf_default_val.csv`.
+- **2.6 Đã chốt `combo_prep`**: cấu hình được chọn ở tập phát triển. Lệnh báo cáo là `python -m src.tfidf.train --config combo_prep --split test --name tfidf`, fit lại trên `train + val` và sinh `predictions/pred_tfidf_test.csv`; chỉ prediction test được đưa vào báo cáo.
 - Chọn cấu hình trên val qua khoảng 50 lần thử nên Joint F1 0.762 hơi lạc quan so với test. Mức "lạc quan" này nhỏ vì các cấu hình top chỉ chênh nhau dưới 1 điểm.
