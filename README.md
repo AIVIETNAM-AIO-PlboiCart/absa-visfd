@@ -11,12 +11,12 @@ Input: một bình luận tiếng Việt. Output: các cặp *(khía cạnh, c�
 
 So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 
-| Phương pháp | Thư mục | File dự đoán (val / test) |
+| Phương pháp | Thư mục | File dự đoán dùng để báo cáo |
 |---|---|---|
-| Rule-based (từ khóa + lexicon) | `src/rule_based/` | `pred_rule_val.csv` / `pred_rule_test.csv` |
-| TF-IDF + LR/SVM | `src/tfidf/` | `pred_tfidf_val.csv` / `pred_tfidf_test.csv` |
-| PhoBERT/ViSoBERT multi-task | `src/phobert/` | `pred_phobert_val.csv` / `pred_phobert_test.csv` |
-| LLM zero/few-shot | `src/llm/` | `pred_llm_<kiểu>_val.csv` / `pred_llm_<kiểu>_test.csv` |
+| Rule-based (từ khóa + lexicon) | `src/rule_based/` | `pred_rule_test.csv` |
+| TF-IDF + LR/SVM | `src/tfidf/` | `pred_tfidf_test.csv` |
+| BamiBERT multi-task (BiLSTM + M1/M3/M6) | `src/bamibert/` | `pred_bamibert_<model>_test.csv` |
+| LLM zero-shot | `src/llm/` | tùy chọn `pred_llm_<kiểu>_test.csv` |
 
 ## Trạng thái dự án
 
@@ -25,16 +25,35 @@ So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 | Cấu trúc repo, quy ước format, `src/common/` | ✅ Xong | Leader |
 | `evaluate.py` + test | ✅ Xong | Leader |
 | `scripts/make_llm_subset.py` | ✅ Xong, chạy khi đã có gold | Leader |
-| **`scripts/download_data.py` → `gold_*.csv`** | ⏳ **Đang làm, ưu tiên số 1** | **A** |
-| EDA, tiền xử lý, rule-based | Chờ dữ liệu | A |
-| TF-IDF, PhoBERT, LLM | Chờ dữ liệu | B, C, D |
+| `scripts/download_data.py` → `gold_*.csv` | ✅ Xong | A |
+| EDA (`notebooks/01_eda.ipynb`) | ✅ Xong | A |
+| Tiền xử lý: chuẩn hóa (`src/preprocessing/`) | ✅ Xong ([`format_spec.md`](docs/format_spec.md) mục 7) | A |
+| Tiền xử lý: chuẩn hóa cho BamiBERT | ✅ Xong; không dùng bộ tách từ ngoài | A + C |
+| Rule-based | ✅ Có pipeline sinh prediction test ([chi tiết](src/rule_based/README.md)) | A |
+| TF-IDF + LR/SVM | ✅ Có pipeline fit train+val và sinh prediction test ([chi tiết](src/tfidf/README.md)) | B |
+| BamiBERT | ✅ Đã có BiLSTM và các model M1/M3/M6 | C |
+| LLM, API, demo | ✅ Có LLM zero-shot trong luồng Streamlit, FastAPI và CLI độc lập | D |
 
-**Trong lúc chờ A**, mọi người có thể:
-- cài môi trường (mục bên dưới) và chạy `pytest` để chắc chắn máy mình chạy được;
+### Kết quả test
+
+Mọi metric đưa vào báo cáo phải được tính bằng `evaluate.py` trên `gold_test.csv` và một file `pred_*_test.csv`. Các file prediction của tập phát triển chỉ phục vụ chọn cấu hình/checkpoint nội bộ, không phải số liệu báo cáo.
+
+Các artifact test hiện đã kiểm tra:
+
+| Artifact | Joint micro-F1 | Ghi chú |
+|---|---:|---|
+| Rule-based | 0.6789 | `pred_rule_test.csv` |
+| TF-IDF `combo_prep` | 0.7530 | fit trên `train + val`, `pred_tfidf_test.csv` |
+| BamiBERT M6 Hub artifact | 0.8464 | test-only diagnostic; cần final retrain trên `train + val` trước khi gọi là kết quả final |
+
+Xem chi tiết trong `results/summary.csv` sau mỗi lần chấm.
+
+**Việc tiếp theo:**
+- mọi người: cài môi trường (mục bên dưới), chạy `pytest`, rồi sinh dữ liệu theo mục **Quy trình chạy** (bước 1 và 2);
 - đọc [`docs/format_spec.md`](docs/format_spec.md) và [`CONTRIBUTING.md`](CONTRIBUTING.md);
-- C và D: tạo token Hugging Face theo [`docs/huggingface.md`](docs/huggingface.md);
-- C và A: thống nhất bộ tách từ (`format_spec.md` mục 6);
-- viết khung code cho phần của mình, dùng `src.common.io.read_gold` / `write_pred`.
+- B, C, D: dùng cột `text_norm` (đọc bằng `src.preprocessing.read_preprocessed`), hoặc gọi `preprocess_text` trong code;
+- C: dùng backbone/tokenizer `Qualcomm-AI-Research/BamiBERT` theo [`docs/huggingface.md`](docs/huggingface.md);
+- C và D: ghi lại revision của backbone và checkpoint fine-tune trước khi tích hợp.
 
 ## Cài đặt
 
@@ -47,7 +66,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1          # lỗi "running scripts is disabled": chạy một lần
                                     # Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pip install -r requirements.txt
-Copy-Item .env.example .env         # rồi mở .env, điền HF_TOKEN, LLM_API_KEY
+Copy-Item .env.example .env         # rồi mở .env, điền HF_TOKEN và GEMINI_API_KEY nếu dùng LLM
 pytest                              # kiểm tra: phải thấy "passed", không có "failed"
 ```
 
@@ -68,17 +87,36 @@ pytest
 ## Quy trình chạy
 
 ```bash
-# 1. (A) Tải dữ liệu, sinh data/processed/gold_{train,val,test}.csv
+# 1. (Mọi người) Tải dữ liệu, sinh data/processed/gold_{train,val,test}.csv
 python scripts/download_data.py
 
-# 2. (Leader) Chọn tập con cho LLM, sinh data/splits/llm_subset_{,val_}ids.txt
+# 2. (Mọi người) Tiền xử lý, sinh data/processed/preprocessed/preprocessed_{train,val,test}.csv
+#    (gold + cột text_norm; file gold không bị sửa). Chạy lại mỗi khi luật tiền xử lý thay đổi.
+python -m src.preprocessing
+
+# 3. (B) Chọn cấu hình trên tập phát triển; sau đó fit lại train+val và sinh TEST
+#    Lệnh --split test tự fit trên train + val với cấu hình đã chốt.
+python -m src.tfidf.train --config combo_prep --split test --name tfidf
+
+# 4. (C, tùy chọn) Chọn epoch trên train/val rồi retrain final trên train+val
+#    Lệnh này sinh checkpoint final và prediction test cho model đã chọn.
+python -m src.bamibert.train --model m6 --epochs 30 --patience 5
+python -m src.bamibert.final_train --model m6 \
+  --dev_checkpoint models/bamibert_m6/best_model.pt
+
+# 5. (D, tùy chọn cho đánh giá offline) Chọn tập con LLM
 python scripts/make_llm_subset.py
 
-# 3. (Mọi người) Chấm file dự đoán trên VAL trong lúc tuning
-python evaluate.py --gold data/processed/gold_val.csv --pred predictions/pred_tfidf_val.csv --name tfidf_val
+# 6. (A) Sinh prediction rule-based cuối trên TEST
+python -m src.rule_based.predict --split test
+python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_rule_test.csv --name rule_test
 
-# 4. (Leader, cuối dự án, một lần) Chấm trên TEST
+# 7. (Leader, cuối dự án, một lần) Chấm các prediction trên TEST
 python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_tfidf_test.csv --name tfidf_test
+python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_bamibert_m6_test.csv --name bamibert_m6_test
+
+# 8. (D) Luồng chính của giao diện: user nhập một bình luận mới
+streamlit run demo/app.py
 ```
 
 ## Chấm điểm với `evaluate.py`
@@ -86,10 +124,10 @@ python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_t
 `evaluate.py` là **trọng tài duy nhất**: so file dự đoán với nhãn thật (gold), ghép theo `id`. Không ai tự tính F1 theo cách riêng.
 
 ```bash
-python evaluate.py --gold data/processed/gold_val.csv \
-                   --pred predictions/pred_llm_zeroshot_val.csv \
-                   --name llm_zeroshot_val \
-                   --ids data/splits/llm_subset_val_ids.txt   # tùy chọn: chỉ chấm trên tập con
+python evaluate.py --gold data/processed/gold_test.csv \
+                   --pred predictions/pred_llm_zeroshot_test.csv \
+                   --name llm_zeroshot_test \
+                   --ids data/splits/llm_subset_ids.txt   # tùy chọn: chỉ chấm trên tập con
 ```
 
 **Bước 1: kiểm tra format.** Script dừng với `LỖI FORMAT: ...` (exit code 1) nếu: sai/thiếu/thừa cột, id trùng, pred thiếu hoặc thừa id so với gold, ô có giá trị ngoài `positive/negative/neutral/none` (kể cả ô trống).
@@ -126,9 +164,9 @@ from src.common.config import get_path
 from src.common.io import read_gold, write_pred   # tự kiểm tra format
 from src.common.labels import ASPECTS
 
-gold_val = read_gold(get_path("processed_dir") / "gold_val.csv")   # KHÔNG dùng pd.read_csv trơn
+gold_test = read_gold(get_path("processed_dir") / "gold_test.csv")   # KHÔNG dùng pd.read_csv trơn
 # ... dự đoán ... df có cột: id + 10 khía cạnh, giá trị positive/negative/neutral/none
-write_pred(df, get_path("predictions_dir") / "pred_tfidf_val.csv")
+write_pred(df, get_path("predictions_dir") / "pred_tfidf_test.csv")
 ```
 
 ## Cấu trúc thư mục
@@ -149,14 +187,14 @@ absa-visfd/
 │   ├── preprocessing/         # A
 │   ├── rule_based/            # A
 │   ├── tfidf/                 # B
-│   ├── phobert/               # C
+│   ├── bamibert/              # C: huấn luyện và suy luận BamiBERT
 │   ├── llm/                   # D
 │   └── api/                   # D
 ├── demo/                      # D
 ├── notebooks/                 # xem notebooks/README.md: ô import đầu tiên
 ├── predictions/               # pred_<method>[_<cấu hình>]_<split>.csv (có commit)
 ├── results/                   # output của evaluate.py (KHÔNG commit)
-├── models/                    # cache cục bộ, KHÔNG commit (model ở HF Hub)
+├── models/                    # checkpoint/model local, KHÔNG commit; runtime ưu tiên local rồi mới dùng HF Hub
 ├── tests/                     # pytest
 └── evaluate.py                # chấm điểm
 ```
@@ -165,9 +203,9 @@ Mỗi thư mục trong `src/` có README ghi **chủ thư mục**. Muốn sửa 
 
 ## Quy tắc quan trọng
 
-- **Không dùng tập test để tuning.** Chỉ chấm test một lần vào cuối dự án (Leader chạy).
+- **Không dùng tập test để tuning.** Chỉ sinh/chấm prediction test sau khi đã chốt cấu hình; metric test không quay lại điều chỉnh model.
 - Nhãn import từ `src/common/labels.py`, không tự gõ lại. Format: [`docs/format_spec.md`](docs/format_spec.md).
-- Không commit dữ liệu, model, `.env`, `results/`. Model lưu trên Hugging Face Hub, ghim theo tag ([`docs/huggingface.md`](docs/huggingface.md)).
+- Không commit dữ liệu, model, `.env`, `results/`. Checkpoint có thể nằm local để chạy offline hoặc trên Hugging Face Hub; runtime ưu tiên checkpoint local rồi mới tải Hub ([`docs/huggingface.md`](docs/huggingface.md)).
 - Script in tiếng Việt thì gọi `src.common.console.setup_console()` ở đầu `main()` (tránh lỗi console Windows).
 - Quy trình Git: xem [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -178,5 +216,5 @@ Mỗi thư mục trong `src/` có README ghi **chủ thư mục**. Muốn sửa 
 | Leader | Điều phối, `evaluate.py`, tích hợp, báo cáo |
 | A | Dữ liệu, EDA, tiền xử lý, rule-based |
 | B | TF-IDF + LR/SVM, phân tích insight |
-| C | Fine-tune PhoBERT/ViSoBERT |
+| C | Fine-tune BamiBERT |
 | D | LLM, API + demo |

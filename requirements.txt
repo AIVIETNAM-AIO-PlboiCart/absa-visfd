@@ -11,22 +11,29 @@ tqdm
 # --- Testing ---
 pytest>=7.0
 
-# --- Preprocessing (A + C must agree on the word segmenter; uncomment when decided) ---
-# py_vncorenlp
-# underthesea
+# --- EDA / notebooks (A) ---
+matplotlib>=3.7
+seaborn>=0.13
+
+# --- Preprocessing (A + C: shared normalization; BamiBERT does not need external segmentation) ---
 
 # --- TF-IDF (B) ---
 scikit-learn>=1.3
 
-# --- PhoBERT (C) ---
+# --- BamiBERT (C) ---
 torch
-transformers>=4.40
+# Pin the version smoke-tested with the Hub tokenizer export in this repo.
+transformers==5.5.0
 huggingface_hub>=0.23
 
 # --- LLM (D) ---
-# (add the SDK of the chosen LLM provider)
+# Install only the SDK of the provider you use (src/llm/backends.py)
+google-genai
+# anthropic
+# openai
 
 # --- API + demo (D) ---
 fastapi
 uvicorn
+httpx  # FastAPI TestClient in tests/test_api.py
 streamlit

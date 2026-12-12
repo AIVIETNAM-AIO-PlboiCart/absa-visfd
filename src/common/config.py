@@ -44,7 +44,7 @@ def get_path(key: str) -> Path:
 
 
 def get_secret(name: str) -> str:
-    """Đọc token/API key từ .env (vd. HF_TOKEN, LLM_API_KEY). Báo lỗi nếu thiếu."""
+    """Đọc secret từ .env (vd. HF_TOKEN, GEMINI_API_KEY). Báo lỗi nếu thiếu."""
     val = os.environ.get(name)
     if not val:
         raise RuntimeError(f"Thiếu biến {name}. Sao chép .env.example thành .env và điền giá trị.")

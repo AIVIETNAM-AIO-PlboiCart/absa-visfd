@@ -10,6 +10,10 @@ predictions_dir: predictions
 results_dir: results
 models_dir: models
 
-# Model PhoBERT trên Hugging Face Hub (C cập nhật khi push bản mới)
-hf_model_repo: "absa-visfd-team/phobert-absa-visfd" # ví dụ: <ten-org>/phobert-absa-visfd
-hf_model_revision: "" # luôn ghim theo tag, ví dụ: v1.0
+# Backbone BamiBERT công khai dùng để fine-tune và tokenize dữ liệu.
+hf_backbone: "Qualcomm-AI-Research/BamiBERT"
+hf_backbone_revision: "" # ghim commit/tag sau khi chốt môi trường chạy
+
+# Repo checkpoint ABSA đã fine-tune của nhóm (C cập nhật sau khi push bản mới).
+hf_model_repo: "absa-visfd-team/bamibert-absa-visfd"
+hf_model_revision: "v1.0" # tag checkpoint đã fine-tune và upload lên Hub

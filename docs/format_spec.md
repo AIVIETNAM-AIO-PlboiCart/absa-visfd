@@ -25,7 +25,7 @@ Giá trị mỗi ô: `positive`, `negative`, `neutral`, hoặc `none` (khía c�
 - `Positive` / `Negative` / `Neutral` → chữ thường.
 - Khía cạnh không xuất hiện → `none`.
 - **Bỏ tag `{OTHERS}`** (đã chốt). Bình luận chỉ có OTHERS → 10 ô `none`, cột phụ `has_others = 1`. Cột này không dùng để chấm.
-- Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận: **CHƯA CHỐT**, chờ số liệu EDA của A.
+- Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận: pipeline phát hiện và dừng, không tự chọn hoặc làm mất một nhãn; cần xử lý dữ liệu trước khi sinh gold.
 - Tag lạ (khía cạnh ngoài danh sách) → script **báo lỗi**, không bỏ qua.
 
 ## 3. File gold: `data/processed/gold_{train,val,test}.csv`
@@ -42,7 +42,7 @@ id,text,n_star,has_others,SCREEN,CAMERA,FEATURES,BATTERY,PERFORMANCE,STORAGE,DES
 id,SCREEN,CAMERA,FEATURES,BATTERY,PERFORMANCE,STORAGE,DESIGN,PRICE,GENERAL,SER&ACC
 ```
 
-`<split>` là `val` hoặc `test`, ví dụ `pred_tfidf_val.csv`, `pred_phobert_test.csv`. Xem thêm `predictions/README.md`.
+`<split>` là `val` hoặc `test`, ví dụ `pred_tfidf_val.csv`, `pred_bamibert_m6_test.csv`. Xem thêm `predictions/README.md`.
 
 Ví dụ với bình luận "Máy chạy mượt, pin trâu nhưng camera chụp đêm tệ, giá hơi chát":
 
@@ -62,8 +62,25 @@ test_00001,none,negative,none,positive,positive,none,none,negative,none,none
 
 | # | Vấn đề | Ai cung cấp số liệu / đề xuất | Ai chốt | Trạng thái |
 |---|---|---|---|---|
-| 1 | Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận | A đếm số trường hợp (in ra khi chạy `download_data.py`) | Leader | Chờ số liệu |
-| 2 | Bộ tách từ cho PhoBERT (`py_vncorenlp`/VnCoreNLP hay `underthesea`) | A và C cùng thử | A + C, báo Leader | Chờ A và C |
-| 3 | Quy tắc chuẩn hóa teencode và dấu | A | A, báo C | Chờ A |
+| 1 | Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận | `download_data.py` báo ID và dừng trước khi ghi gold | Leader | Pipeline đang fail-closed |
+| 2 | Backbone và tokenizer cho model ngôn ngữ | C đề xuất BamiBERT | C + Leader | ✅ Dùng `Qualcomm-AI-Research/BamiBERT`; không cần tách từ ngoài |
+| 3 | Quy tắc chuẩn hóa teencode và dấu | A | A, báo C | ✅ Đã chốt, xem mục 7 |
 
 Khi chốt xong: sửa bảng này, ghi quy tắc vào mục tương ứng, rồi cập nhật `requirements.txt` nếu có thêm thư viện.
+
+## 7. Tiền xử lý văn bản (quyết định #3, đã chốt)
+
+Code: `src/preprocessing/` (chủ thư mục: A). Chi tiết từng luật: [`src/preprocessing/README.md`](../src/preprocessing/README.md).
+
+- **Một điểm vào duy nhất:** `preprocess_text(text)`. Lúc train và lúc suy luận (API, demo) phải gọi cùng hàm này.
+- **Không sửa file gold.** `python -m src.preprocessing` đọc `gold_{train,val,test}.csv` và ghi
+  `data/processed/preprocessed/preprocessed_{train,val,test}.csv` (không commit) = mọi cột của gold + cột `text_norm`.
+  Đọc bằng `src.preprocessing.read_preprocessed` (kiểm tra format như `read_gold`).
+- **Các bước chuẩn hóa:**
+  1. Unicode NFC, bỏ ký tự vô hình, chữ thường.
+  2. Dấu thanh ở âm tiết mở `oa`, `oe`, `uy` thống nhất về kiểu "hòa": `hoà` → `hòa`, `khoẻ` → `khỏe`.
+  3. Rút gọn chữ kéo dài và dấu câu lặp (`đẹppp` → `đẹp`, `!!!` → `!`). Token có chữ số giữ nguyên.
+  4. Teencode và viết tắt theo từ điển `DEFAULT_TEENCODE_MAP`, kèm luật theo ngữ cảnh cho từ nhiều nghĩa (`bt`, `kh`, `ch`, `m`, `t`, `h`, `v`...).
+     Từ điển chỉ xây từ tập **train**; lỗi chính tả chỉ sửa khi xuất hiện ≥ 8 lần trong train và chỉ có một nghĩa.
+- **Không làm:** khôi phục dấu (chỉ 3/7.786 bình luận train không có dấu), bỏ emoji, bỏ dấu câu, bỏ từ dừng.
+- **Tách từ:** không thuộc pipeline BamiBERT. BamiBERT nhận văn bản thô và tự token hóa; train và inference phải dùng cùng quy tắc `preprocess_text`/`text_norm`, sau đó cùng tokenizer BamiBERT. Hàm `segment_text` chỉ còn là API tương thích cũ, không được gọi bởi pipeline model.

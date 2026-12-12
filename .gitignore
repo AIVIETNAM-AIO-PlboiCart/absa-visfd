@@ -23,6 +23,9 @@ models/*
 results/*
 !results/README.md
 
+# ---- Output kiểm thử cục bộ từ Hugging Face; prediction chuẩn vẫn được commit ----
+predictions/*_hf_*.csv
+
 # ---- Bí mật ----
 .env
 .env.*
@@ -39,6 +42,7 @@ env/
 
 # ---- Notebook / IDE / OS ----
 .ipynb_checkpoints/
+anaconda_projects/
 .vscode/
 .idea/
 .DS_Store

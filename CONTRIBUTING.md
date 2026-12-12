@@ -18,7 +18,7 @@
 ## 2. Quy tắc
 
 - **Không ai push thẳng vào `main`.** Mọi thay đổi đi qua Pull Request (PR) và cần 1 approve.
-- Tên nhánh: `<loại>/<người>-<việc>`, ví dụ `feat/a-preprocessing`, `feat/c-phobert-multitask`, `fix/b-tfidf-ngram`, `docs/leader-format-spec`.
+- Tên nhánh: `<loại>/<người>-<việc>`, ví dụ `feat/a-preprocessing`, `feat/c-bamibert-multitask`, `fix/b-tfidf-ngram`, `docs/leader-format-spec`.
 - Commit message: `<loại>(<phần>): <mô tả ngắn>`. Loại: `feat`, `fix`, `docs`, `refactor`, `test`.
   Ví dụ: `feat(preprocessing): chuẩn hóa teencode`.
 - Chỉ sửa trong thư mục của mình (xem README trong từng thư mục). Muốn sửa thư mục của người khác thì hỏi chủ thư mục trước.
@@ -75,9 +75,9 @@ Notebook chỉ dùng để khám phá và vẽ biểu đồ; logic cần dùng l
 | Vấn đề | Hỏi |
 |---|---|
 | Git, format file, `evaluate.py`, cấu trúc repo | Leader |
-| Dữ liệu, tiền xử lý, tách từ | A |
+| Dữ liệu, tiền xử lý, chuẩn hóa văn bản | A |
 | TF-IDF, insight | B |
-| PhoBERT, model trên HF Hub | C |
+| BamiBERT, model trên HF Hub | C |
 | LLM, API, demo | D |
 
 Cặp dự phòng: A ↔ B, C ↔ D.
