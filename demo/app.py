@@ -1,7 +1,6 @@
 """Streamlit demo: user nhập bình luận và nhận kết quả phân tích trực tiếp."""
 from __future__ import annotations
 
-import hashlib
 import sys
 from pathlib import Path
 
@@ -60,12 +59,6 @@ def get_tfidf(path: str, mtime_ns: int):
     return load_tfidf(path)
 
 
-@st.cache_data(show_spinner=False, max_entries=500)
-def ask_llm(text: str, prompt_hash: str) -> dict:
-    del prompt_hash
-    return llm_predict_text(text, prompt="zeroshot", provider="gemini")
-
-
 def _cell(labels: dict, probs: dict | None, aspect: str) -> str:
     sentiment = labels.get(aspect, NONE)
     badge = SENT_BADGE.get(sentiment, sentiment)
@@ -94,6 +87,8 @@ def show_status(
     bert_errors: dict[str, str],
     tfidf,
     tfidf_error: str | None,
+    llm_ok: bool,
+    llm_note: str,
 ) -> None:
     with st.expander("Trạng thái model", expanded=False):
         rows = []
@@ -119,6 +114,11 @@ def show_status(
             "Nguồn": "model local" if tfidf is not None else "chưa sẵn sàng",
             "Trạng thái": "sẵn sàng" if tfidf is not None else (tfidf_error or "chưa có model_tfidf.joblib"),
         })
+        rows.append({
+            "Model": "LLM zero-shot",
+            "Nguồn": "Gemini API" if llm_ok else "chưa sẵn sàng",
+            "Trạng thái": "sẵn sàng" if llm_ok else llm_note,
+        })
         st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
 
 
@@ -139,22 +139,6 @@ def show_result(result: dict) -> None:
         table.append(row)
     st.dataframe(pd.DataFrame(table, columns=columns), hide_index=True, use_container_width=True)
 
-    for key, method in methods.items():
-        pairs = method.get("pairs", [])
-        if pairs:
-            st.markdown(f"**{key}**: " + ", ".join(
-                f"{pair['aspect_vi']} = {pair['sentiment_vi']}" for pair in pairs
-            ))
-        if method.get("evidence"):
-            evidence = "; ".join(
-                f"{aspect}: {', '.join(tokens)}" for aspect, tokens in method["evidence"].items()
-            )
-            st.caption(f"Evidence {key}: {evidence}")
-        if method.get("raw"):
-            with st.expander(f"Phản hồi thô từ {key}"):
-                st.write(method["raw"])
-
-
 def main() -> None:
     st.title("Phân tích cảm xúc theo khía cạnh")
     st.write("Nhập một bình luận tiếng Việt, bấm **Phân tích**, rồi xem dự đoán trực tiếp của các model.")
@@ -164,7 +148,8 @@ def main() -> None:
     except Exception as exc:  # noqa: BLE001
         st.error(f"Không thể nạp model: {type(exc).__name__}: {exc}")
         berts, bert_errors, tfidf, tfidf_error = {}, {m: str(exc) for m in BAMIBERT_MODELS}, None, str(exc)
-    show_status(berts, bert_errors, tfidf, tfidf_error)
+    llm_ok, llm_note = llm_status("gemini")
+    show_status(berts, bert_errors, tfidf, tfidf_error, llm_ok, llm_note)
 
     with st.form("analysis_form"):
         text = st.text_area(
@@ -181,11 +166,18 @@ def main() -> None:
 
         with st.spinner("Đang phân tích ..."):
             result = analyze(text, berts=berts, tfidf=tfidf)
+        if llm_ok:
+            with st.spinner("Đang gọi Gemini zero-shot ..."):
+                try:
+                    result["methods"]["llm_zeroshot"] = llm_predict_text(
+                        text, prompt="zeroshot", provider="gemini"
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    st.warning(f"LLM zero-shot không trả kết quả: {type(exc).__name__}: {exc}")
         st.session_state["analysis_result"] = result
 
-    # Streamlit chạy lại toàn bộ script khi bấm một nút bất kỳ. Vì vậy,
-    # form_submit_button chỉ còn True ở lượt submit đầu tiên; các lượt bấm
-    # nút LLM sau đó phải lấy lại kết quả từ session state.
+    # Giữ kết quả qua các lần rerun của Streamlit để user vẫn xem được bảng
+    # sau khi form đã submit.
     result = st.session_state.get("analysis_result")
     if result is None:
         st.info("Hãy nhập bình luận và bấm **Phân tích**.")
@@ -194,25 +186,6 @@ def main() -> None:
     result_placeholder = st.empty()
     with result_placeholder.container():
         show_result(result)
-
-    llm_ok, llm_note = llm_status("gemini")
-    if llm_ok:
-        if st.button("Phân tích thêm bằng LLM zero-shot"):
-            prompt_hash = hashlib.sha1(b"zeroshot").hexdigest()[:12]
-            with st.spinner("Đang gọi LLM ..."):
-                try:
-                    # Dùng đúng bình luận đã được submit, không dùng giá trị
-                    # đang nằm trong form nhưng chưa được bấm Phân tích.
-                    llm_result = ask_llm(result["text"], prompt_hash)
-                except Exception as exc:  # noqa: BLE001
-                    st.error(f"LLM không trả kết quả: {type(exc).__name__}: {exc}")
-                else:
-                    result["methods"]["llm_zeroshot"] = llm_result
-                    st.session_state["analysis_result"] = result
-                    with result_placeholder.container():
-                        show_result(result)
-    else:
-        st.caption(f"LLM zero-shot chưa bật: {llm_note}")
 
 
 if __name__ == "__main__":

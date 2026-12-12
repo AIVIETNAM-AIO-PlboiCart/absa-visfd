@@ -2,7 +2,7 @@
 
 **Chủ thư mục:** D
 
-Demo trình diễn phần của **A** (tiền xử lý, rule-based, dữ liệu), **B** (TF-IDF + Logistic Regression), **C** (BamiBERT BiLSTM/M1/M3/M6) và **D** (LLM zero-shot).
+Demo trình diễn phần của **A** (tiền xử lý, rule-based), **B** (TF-IDF + Logistic Regression), **C** (BamiBERT BiLSTM/M1/M3/M6) và **D** (LLM zero-shot).
 Gọi trực tiếp các hàm trong `src/api/inference.py` (cùng code với API), hiển thị nhãn tiếng Việt bằng `ASPECT_VI` trong `src/common/labels.py`.
 
 ## Chạy
@@ -22,7 +22,7 @@ Luồng giao diện hiện tại chỉ gồm một thao tác chính: user nhập
 |---|---|
 | M1, M3, M6, BiLSTM (C) | Runtime ưu tiên `models/bamibert_m1/`, `models/bamibert_m3/`, `models/bamibert_m6/`, `models/bilstm/` với `best_model.pt`; sau final retrain sẽ ưu tiên `models/<run>_final/final_model.pt`. BamiBERT có `tokenizer/` và `encoder_config/`; BiLSTM chỉ cần `tokenizer/`. Nếu thiếu local, demo tải từng model từ HF Hub theo `hf_model_repo`, `hf_model_revision` trong `configs/paths.yaml`. |
 | TF-IDF (B) | `models/tfidf/model_tfidf.joblib` |
-| LLM zero-shot (D) | Sau khi user bấm **Phân tích thêm bằng LLM zero-shot**, gọi Gemini trực tiếp cho đúng bình luận đã submit (cần `google-genai` và `GEMINI_API_KEY`; `LLM_API_KEY` vẫn được hỗ trợ làm fallback) |
+| LLM zero-shot (D) | Khi user bấm **Phân tích**, demo gọi Gemini trực tiếp cho đúng bình luận đã submit và hiển thị thêm cột `LLM zero-shot` nếu SDK/API key sẵn sàng. Dùng `GEMINI_API_KEY`; `LLM_API_KEY` vẫn được hỗ trợ làm fallback. |
 
 Thiếu model nào thì ô của model đó hiển thị `–`, các model khác vẫn chạy. Thêm/train lại model xong thì tải lại trang (hoặc khởi động lại `streamlit`).
 
@@ -34,10 +34,6 @@ python -m src.tfidf.train --config combo_prep --split test --name tfidf
 
 Chưa có file thì demo vẫn chạy, chỉ thiếu cột TF-IDF.
 
-## LLM zero-shot (D)
-
-Sau khi user bấm **Phân tích thêm bằng LLM zero-shot**, cột LLM được cập nhật nếu SDK Gemini và API key đã sẵn sàng; mỗi lần gọi có thể mất vài giây và tốn một lượt API. Demo gọi LLM cho chính nội dung đã submit, không tra cứu prediction đã lưu.
-
-Các lệnh chạy LLM trên tập con và chấm bằng `evaluate.py` được thực hiện ngoài giao diện, theo hướng dẫn trong [`src/llm/README.md`](../src/llm/README.md).
+LLM zero-shot cũng có thể chạy độc lập bằng CLI theo hướng dẫn trong [`src/llm/README.md`](../src/llm/README.md). Trong giao diện, LLM được gọi cùng lượt với các model khác khi user bấm **Phân tích**; không có nút LLM riêng.
 
 Muốn sửa thư mục này mà không phải chủ: mở PR và cần chủ thư mục đồng ý.

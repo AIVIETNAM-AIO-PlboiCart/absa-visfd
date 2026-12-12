@@ -2,7 +2,7 @@
 
 **Chủ thư mục:** D
 
-Prompt đặt ở `prompts/`. Luồng chính của giao diện là gọi Gemini trực tiếp cho comment user đã submit bằng nút **Phân tích thêm bằng LLM zero-shot**. API key ưu tiên `GEMINI_API_KEY`; `LLM_API_KEY` được hỗ trợ làm fallback.
+Prompt đặt ở `prompts/`. Giao diện Streamlit gọi Gemini zero-shot cùng lượt với các model khác khi user bấm **Phân tích** và hiển thị kết quả trong bảng; CLI/offline vẫn được hỗ trợ. API key ưu tiên `GEMINI_API_KEY`; `LLM_API_KEY` được hỗ trợ làm fallback.
 
 - **Thiết kế và thử prompt:** chỉ dùng tập phát triển, không tạo số liệu báo cáo.
 - **Chấm cuối:** chạy một lần trên `data/splits/llm_subset_ids.txt` (300 id từ test). Output: `pred_llm_<kiểu prompt>_test.csv`.

@@ -32,7 +32,7 @@ So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 | Rule-based | ✅ Có pipeline sinh prediction test ([chi tiết](src/rule_based/README.md)) | A |
 | TF-IDF + LR/SVM | ✅ Có pipeline fit train+val và sinh prediction test ([chi tiết](src/tfidf/README.md)) | B |
 | BamiBERT | ✅ Đã có BiLSTM và các model M1/M3/M6 | C |
-| LLM, API, demo | ✅ Đã có luồng zero-shot, FastAPI và Streamlit nhập một bình luận | D |
+| LLM, API, demo | ✅ Có LLM zero-shot trong luồng Streamlit, FastAPI và CLI độc lập | D |
 
 ### Kết quả test
 
