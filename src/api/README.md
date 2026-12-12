@@ -2,7 +2,7 @@
 
 **Chủ thư mục:** D
 
-Nạp checkpoint BamiBERT ABSA tốt nhất (local hoặc từ HF Hub theo `hf_model_repo` + `hf_model_revision` trong `configs/paths.yaml`); backbone/tokenizer là `Qualcomm-AI-Research/BamiBERT`, còn tiền xử lý dùng `src/preprocessing/`. Cách tải model: [`docs/huggingface.md`](../../docs/huggingface.md) mục 5.
+Nạp checkpoint BamiBERT ABSA tốt nhất; runtime ưu tiên artifact final/local, nếu thiếu mới tải model tương ứng từ HF Hub theo `hf_model_repo` + `hf_model_revision` trong `configs/paths.yaml`. Backbone/tokenizer là `Qualcomm-AI-Research/BamiBERT`, còn tiền xử lý dùng `src/preprocessing/`. Cách tải model: [`docs/huggingface.md`](../../docs/huggingface.md) mục 6.
 
 ## File
 
@@ -15,7 +15,8 @@ Nạp checkpoint BamiBERT ABSA tốt nhất (local hoặc từ HF Hub theo `hf_m
 ## Chạy
 
 ```bash
-# Mặc định nạp cả M1, M3, M6, BiLSTM: có models/<run>/best_model.pt thì dùng, không thì tải HF Hub
+# Mặc định nạp cả M1, M3, M6, BiLSTM: ưu tiên models/<run>_final/final_model.pt,
+# rồi models/<run>/best_model.pt, thiếu mới tải model đó từ HF Hub
 uvicorn src.api.main:app --port 8000
 # Chỉ một vài model, chỉ dùng checkpoint local
 ABSA_DEMO_MODELS=m1,m3,m6 ABSA_DEMO_SOURCE=local uvicorn src.api.main:app --port 8000

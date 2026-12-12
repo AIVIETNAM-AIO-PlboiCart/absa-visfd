@@ -16,7 +16,7 @@ So sánh 4 phương pháp, chấm bằng cùng một script `evaluate.py`:
 | Rule-based (từ khóa + lexicon) | `src/rule_based/` | `pred_rule_test.csv` |
 | TF-IDF + LR/SVM | `src/tfidf/` | `pred_tfidf_test.csv` |
 | BamiBERT multi-task (BiLSTM + M1/M3/M6) | `src/bamibert/` | `pred_bamibert_<model>_test.csv` |
-| LLM zero/few-shot | `src/llm/` | `pred_llm_<kiểu>_test.csv` |
+| LLM zero-shot | `src/llm/` | tùy chọn `pred_llm_<kiểu>_test.csv` |
 
 ## Trạng thái dự án
 
@@ -66,7 +66,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1          # lỗi "running scripts is disabled": chạy một lần
                                     # Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pip install -r requirements.txt
-Copy-Item .env.example .env         # rồi mở .env, điền HF_TOKEN, LLM_API_KEY
+Copy-Item .env.example .env         # rồi mở .env, điền HF_TOKEN và GEMINI_API_KEY nếu dùng LLM
 pytest                              # kiểm tra: phải thấy "passed", không có "failed"
 ```
 
@@ -98,15 +98,25 @@ python -m src.preprocessing
 #    Lệnh --split test tự fit trên train + val với cấu hình đã chốt.
 python -m src.tfidf.train --config combo_prep --split test --name tfidf
 
-# 4. (Leader) Chọn tập con cho LLM, sinh data/splits/llm_subset_{,val_}ids.txt
+# 4. (C, tùy chọn) Chọn epoch trên train/val rồi retrain final trên train+val
+#    Lệnh này sinh checkpoint final và prediction test cho model đã chọn.
+python -m src.bamibert.train --model m6 --epochs 30 --patience 5
+python -m src.bamibert.final_train --model m6 \
+  --dev_checkpoint models/bamibert_m6/best_model.pt
+
+# 5. (D, tùy chọn cho đánh giá offline) Chọn tập con LLM
 python scripts/make_llm_subset.py
 
-# 5. (A) Sinh prediction rule-based cuối trên TEST
+# 6. (A) Sinh prediction rule-based cuối trên TEST
 python -m src.rule_based.predict --split test
 python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_rule_test.csv --name rule_test
 
-# 6. (Leader, cuối dự án, một lần) Chấm TF-IDF trên TEST
+# 7. (Leader, cuối dự án, một lần) Chấm các prediction trên TEST
 python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_tfidf_test.csv --name tfidf_test
+python evaluate.py --gold data/processed/gold_test.csv --pred predictions/pred_bamibert_m6_test.csv --name bamibert_m6_test
+
+# 8. (D) Luồng chính của giao diện: user nhập một bình luận mới
+streamlit run demo/app.py
 ```
 
 ## Chấm điểm với `evaluate.py`
@@ -184,7 +194,7 @@ absa-visfd/
 ├── notebooks/                 # xem notebooks/README.md: ô import đầu tiên
 ├── predictions/               # pred_<method>[_<cấu hình>]_<split>.csv (có commit)
 ├── results/                   # output của evaluate.py (KHÔNG commit)
-├── models/                    # cache cục bộ, KHÔNG commit (model ở HF Hub)
+├── models/                    # checkpoint/model local, KHÔNG commit; runtime ưu tiên local rồi mới dùng HF Hub
 ├── tests/                     # pytest
 └── evaluate.py                # chấm điểm
 ```
@@ -193,9 +203,9 @@ Mỗi thư mục trong `src/` có README ghi **chủ thư mục**. Muốn sửa 
 
 ## Quy tắc quan trọng
 
-- **Không dùng tập test để tuning.** Chỉ chấm test một lần vào cuối dự án (Leader chạy).
+- **Không dùng tập test để tuning.** Chỉ sinh/chấm prediction test sau khi đã chốt cấu hình; metric test không quay lại điều chỉnh model.
 - Nhãn import từ `src/common/labels.py`, không tự gõ lại. Format: [`docs/format_spec.md`](docs/format_spec.md).
-- Không commit dữ liệu, model, `.env`, `results/`. Checkpoint BamiBERT ABSA lưu trên Hugging Face Hub và ghim theo tag ([`docs/huggingface.md`](docs/huggingface.md)).
+- Không commit dữ liệu, model, `.env`, `results/`. Checkpoint có thể nằm local để chạy offline hoặc trên Hugging Face Hub; runtime ưu tiên checkpoint local rồi mới tải Hub ([`docs/huggingface.md`](docs/huggingface.md)).
 - Script in tiếng Việt thì gọi `src.common.console.setup_console()` ở đầu `main()` (tránh lỗi console Windows).
 - Quy trình Git: xem [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

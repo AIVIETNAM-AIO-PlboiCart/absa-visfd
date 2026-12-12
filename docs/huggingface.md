@@ -59,8 +59,12 @@ Mỗi run lưu trong `models/bamibert_<model>/`:
 - `best_model.pt`: checkpoint dùng để suy luận;
 - `last_checkpoint.pt`: checkpoint có optimizer/scheduler/RNG để resume;
 - `tokenizer/`: tokenizer đúng với run;
-- `encoder_config/`: config encoder để dựng model offline;
+- `encoder_config/`: config encoder để dựng model BamiBERT offline (BiLSTM không cần thư mục này);
 - `history.json`: metric theo epoch.
+
+Sau khi chọn epoch bằng `val`, `src.bamibert.final_train` lưu artifact cuối trong
+`models/<run>_final/` với `final_model.pt`, tokenizer và (với BamiBERT) encoder config.
+Runtime ưu tiên artifact này, sau đó mới đến `best_model.pt` của run phát triển.
 
 `best_model.pt` và `last_checkpoint.pt` là checkpoint PyTorch của code trong
 Git, không phải một class `PyTorchModelHubMixin`. Vì vậy khi upload, phải
@@ -99,10 +103,12 @@ python -m src.bamibert.predict \
   --repo_id absa-visfd-team/bamibert-absa-visfd \
   --revision v1.0 \
   --model m6 \
-  --split val
+  --split test
 ```
 
-`predict.py` tự tải đúng thư mục checkpoint và tokenizer đi kèm. Script kiểm tra
+`predict.py` tự tải đúng thư mục checkpoint và tokenizer đi kèm. Lệnh trên chỉ là
+suy luận/diagnostic từ artifact Hub; kết quả final của nhóm phải sinh bằng pipeline
+final retrain trước. Script kiểm tra
 metadata `model_type`, `model_config`, `model_state_dict` trước khi chạy để phân
 biệt checkpoint fine-tune của dự án với backbone BamiBERT gốc. Có thể dùng
 `--checkpoint <path>/best_model.pt` cho artifact local. Cả hai cách phải dùng cùng

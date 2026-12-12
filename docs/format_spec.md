@@ -25,7 +25,7 @@ Giá trị mỗi ô: `positive`, `negative`, `neutral`, hoặc `none` (khía c�
 - `Positive` / `Negative` / `Neutral` → chữ thường.
 - Khía cạnh không xuất hiện → `none`.
 - **Bỏ tag `{OTHERS}`** (đã chốt). Bình luận chỉ có OTHERS → 10 ô `none`, cột phụ `has_others = 1`. Cột này không dùng để chấm.
-- Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận: **CHƯA CHỐT**, chờ số liệu EDA của A.
+- Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận: pipeline phát hiện và dừng, không tự chọn hoặc làm mất một nhãn; cần xử lý dữ liệu trước khi sinh gold.
 - Tag lạ (khía cạnh ngoài danh sách) → script **báo lỗi**, không bỏ qua.
 
 ## 3. File gold: `data/processed/gold_{train,val,test}.csv`
@@ -62,7 +62,7 @@ test_00001,none,negative,none,positive,positive,none,none,negative,none,none
 
 | # | Vấn đề | Ai cung cấp số liệu / đề xuất | Ai chốt | Trạng thái |
 |---|---|---|---|---|
-| 1 | Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận | A đếm số trường hợp (in ra khi chạy `download_data.py`) | Leader | Chờ số liệu |
+| 1 | Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận | `download_data.py` báo ID và dừng trước khi ghi gold | Leader | Pipeline đang fail-closed |
 | 2 | Backbone và tokenizer cho model ngôn ngữ | C đề xuất BamiBERT | C + Leader | ✅ Dùng `Qualcomm-AI-Research/BamiBERT`; không cần tách từ ngoài |
 | 3 | Quy tắc chuẩn hóa teencode và dấu | A | A, báo C | ✅ Đã chốt, xem mục 7 |
 

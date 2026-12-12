@@ -40,7 +40,7 @@ pred = model.predict("Pin k trâu lắm, camera đẹp, giá hơi cao")
 row = pred.iloc[0]                     # một câu → DataFrame 1 dòng
 print(row.to_dict())
 # {'SCREEN': 'none', 'CAMERA': 'positive', 'FEATURES': 'none', 'BATTERY': 'negative',
-#  'PERFORMANCE': 'none', 'STORAGE': 'none', 'DESIGN': 'positive', 'PRICE': 'negative',
+#  'PERFORMANCE': 'none', 'STORAGE': 'none', 'DESIGN': 'none', 'PRICE': 'negative',
 #  'GENERAL': 'none', 'SER&ACC': 'none'}
 ```
 

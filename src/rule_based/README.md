@@ -70,6 +70,6 @@ Lexicon chọn tay, dựa trên gợi ý n-gram của train (`analyze.py`) và b
 - Khen/chê không nêu khía cạnh luôn tính cho GENERAL, nên GENERAL bị đoán thừa.
 - Khía cạnh ngầm ngoài danh sách cụm bị bỏ sót.
 - Không xử lý mỉa mai, so sánh với máy khác, và văn bản không dấu.
-- Một khía cạnh có cả khen và chê: cộng điểm, hòa thì neutral. Đây là cách tạm, chờ chốt `docs/format_spec.md` mục 6, #1.
+- Một khía cạnh có cả khen và chê trong một comment: model cộng điểm; tổng dương là positive, âm là negative, hòa là neutral. Đây là chính sách của rule-based, không phải quy tắc chuyển gold.
 
 Muốn sửa thư mục này mà không phải chủ: mở PR và cần chủ thư mục đồng ý.

@@ -7,6 +7,7 @@
   2. Chốt format file dự đoán và danh sách nhãn chung.
   3. Viết `evaluate.py`.
 - **Trạng thái:** Đã triển khai. Các điểm thay đổi so với bản nháp ghi ở mục "Thay đổi khi triển khai" ngay bên dưới. Nếu nội dung bên dưới mâu thuẫn với `docs/format_spec.md` thì **`format_spec.md` là bản đúng**.
+- Đây là tài liệu thiết kế lịch sử. Khi hướng dẫn vận hành, ưu tiên `README.md`, các README của module và code hiện tại.
 
 > **Thay đổi khi triển khai (2026-11-23):**
 > 1. **Tên file dự đoán có thêm split:** `pred_<method>[_<cấu hình>]_<split>.csv` (ví dụ `pred_tfidf_val.csv`). Lý do: mỗi phương pháp cần cả file val (để tuning) và file test (chấm cuối), mà `evaluate.py` yêu cầu tập id của pred khớp chính xác với gold.
@@ -45,7 +46,7 @@ Mục đích phụ: repo đủ gọn gàng và chuyên nghiệp để đưa vào
 
 **Không làm (trong giai đoạn này)**
 - Không dựng CI/GitHub Actions, vì nhóm đa số mới làm quen Git. Có thể bổ sung sau.
-- Không dựng hạ tầng triển khai (Docker, cloud). Demo thuộc phần việc của D, làm sau.
+- Bản thiết kế ban đầu chưa dựng hạ tầng triển khai; repository hiện đã có Docker cho demo, API và các lệnh offline.
 - Không tối ưu hiệu năng `evaluate.py`, vì tập test chỉ khoảng 2.224 dòng.
 
 **Phản mục tiêu (repo "chạy được" nhưng vẫn coi là thất bại nếu)**
@@ -86,7 +87,7 @@ absa-visfd/
 ├── CONTRIBUTING.md              # hướng dẫn Git từng lệnh cho người mới
 ├── requirements.txt
 ├── .gitignore
-├── .env.example                 # mẫu biến môi trường (HF_TOKEN, LLM_API_KEY, ...)
+├── .env.example                 # mẫu biến môi trường (HF_TOKEN, GEMINI_API_KEY, ...)
 ├── .github/
 │   └── pull_request_template.md # checklist khi mở PR
 ├── configs/
@@ -114,7 +115,7 @@ absa-visfd/
 │   └── api/                     # D (FastAPI)
 ├── demo/                        # D (Streamlit/Gradio)
 ├── notebooks/                   # eda.ipynb (A), insight.ipynb (B), colab_*.ipynb (notebook mỏng)
-├── predictions/                 # pred_rule.csv, pred_tfidf.csv, pred_bamibert_<model>.csv, pred_llm.csv
+├── predictions/                 # pred_<method>[_<config>]_<split>.csv
 ├── results/                     # output của evaluate.py
 ├── models/                      # cache cục bộ, KHÔNG commit
 ├── tests/
@@ -134,7 +135,7 @@ absa-visfd/
 
 **`.gitignore` phải chặn:** `data/raw/`, `data/processed/`, `models/`, `.env`, `__pycache__/`, `.ipynb_checkpoints/`, các file `*.bin`, `*.safetensors`, `*.pt`.
 
-**Được commit:** code, `predictions/pred_*.csv`, `results/`, `data/splits/llm_subset_ids.txt`, tài liệu.
+**Được commit:** code, `predictions/pred_*.csv`, `data/splits/llm_subset_ids.txt`, tài liệu. `results/` không commit.
 
 **Notebook:** xóa output trước khi commit (Kernel → Restart & Clear Output). Hướng dẫn cách làm này nằm trong `CONTRIBUTING.md`.
 
@@ -171,7 +172,7 @@ git push -u origin feat/a-preprocessing       # 5. đẩy lên rồi mở PR tr�
 
 **PR template** (`.github/pull_request_template.md`) có checklist:
 - [ ] Code chạy được trên máy mình.
-- [ ] Nếu có file `pred_*.csv`: đã chạy `evaluate.py` trên **val** và qua bước kiểm tra format.
+- [ ] Nếu có prediction báo cáo: đã chạy `evaluate.py` trên `gold_test.csv`; prediction `val` chỉ phục vụ chọn cấu hình/checkpoint.
 - [ ] Không commit file dữ liệu, model, `.env` hay API key.
 - [ ] Không dùng tập test để tuning.
 - [ ] Notebook đã xóa output.
@@ -198,7 +199,7 @@ ASPECT_VI = {"SCREEN": "Màn hình", "CAMERA": "Camera", "FEATURES": "Tính năn
 - `Positive`, `Negative`, `Neutral` được chuyển thành chữ thường.
 - Khía cạnh không xuất hiện trong nhãn gốc thì điền `none`.
 - **Bỏ tag `{OTHERS}`** [Đã chốt]. Bình luận chỉ có OTHERS sẽ thành 10 ô `none`. Thêm cột phụ `has_others` (0/1), cột này **không dùng để chấm điểm**.
-- Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận: **chưa chốt quy tắc**. A đếm số trường hợp trong EDA, sau đó Leader chọn quy tắc và ghi vào `format_spec.md`.
+- Một khía cạnh có 2 cảm xúc khác nhau trong cùng bình luận: converter phát hiện, báo ID và dừng trước khi ghi gold; không tự chọn một cảm xúc.
 - Gặp tag lạ (khía cạnh ngoài danh sách) thì script **báo lỗi**, không được bỏ qua âm thầm.
 
 **File gold** (`data/processed/gold_{train,val,test}.csv`):
@@ -206,7 +207,7 @@ ASPECT_VI = {"SCREEN": "Màn hình", "CAMERA": "Camera", "FEATURES": "Tính năn
 id,text,n_star,has_others,SCREEN,CAMERA,FEATURES,BATTERY,PERFORMANCE,STORAGE,DESIGN,PRICE,GENERAL,SER&ACC
 ```
 
-**File dự đoán** (`predictions/pred_<method>[_<cấu hình>].csv`):
+**File dự đoán** (`predictions/pred_<method>[_<cấu hình>].csv` trong bản nháp; hiện dùng thêm hậu tố `_val` hoặc `_test`):
 ```
 id,SCREEN,CAMERA,FEATURES,BATTERY,PERFORMANCE,STORAGE,DESIGN,PRICE,GENERAL,SER&ACC
 ```
@@ -249,9 +250,9 @@ Vì chưa rõ nhóm chạy code ở local hay Colab:
 
 **Cách gọi:**
 ```
-python evaluate.py --gold data/processed/gold_val.csv \
-                   --pred predictions/pred_tfidf.csv \
-                   --name tfidf \
+python evaluate.py --gold data/processed/gold_test.csv \
+                   --pred predictions/pred_tfidf_test.csv \
+                   --name tfidf_test \
                    [--ids data/splits/llm_subset_ids.txt] \
                    [--out results/]
 ```
@@ -301,7 +302,7 @@ id,text,aspect,gold,pred,error_type   # error_type ∈ {MISSED, SPURIOUS, WRONG_
 ### 5.9 Quy tắc tập test
 
 - Mọi việc tuning, chọn checkpoint và so sánh cấu hình đều làm trên **val**.
-- Chỉ chấm trên **test một lần**, vào cuối dự án. Leader là người chạy và ghi vào bảng cuối.
+- Chỉ sinh/chấm prediction **test** sau khi đã chốt cấu hình; không dùng metric test để tuning. Mỗi phương pháp có thể có một artifact test riêng trong bảng cuối.
 - Checklist trong PR template nhắc lại quy tắc này.
 
 ## 6. Thứ tự làm
@@ -323,6 +324,6 @@ id,text,aspect,gold,pred,error_type   # error_type ∈ {MISSED, SPURIOUS, WRONG_
 ## 8. Câu hỏi còn mở
 
 1. **Nhóm chạy code ở đâu** (local, Colab/Kaggle, hay cả hai)? Thiết kế hiện tại đã hỗ trợ cả hai. Câu trả lời chỉ ảnh hưởng tới việc có cần viết notebook Colab mẫu ngay từ đầu hay không.
-2. **Quy tắc khi một khía cạnh có 2 cảm xúc** trong cùng một bình luận: chờ số liệu EDA của A.
+2. **Quy tắc khi một khía cạnh có 2 cảm xúc** trong cùng một bình luận: pipeline hiện fail-closed và yêu cầu xử lý dữ liệu trước khi ghi gold.
 3. **Ai viết `download_data.py`**, Leader hay A?
 4. **Repo có chuyển public sau đồ án không?** Hiện tại để private; thiết kế (không commit dữ liệu, không commit token) đã sẵn sàng nếu sau này chuyển public.

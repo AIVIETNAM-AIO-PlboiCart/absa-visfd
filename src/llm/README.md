@@ -2,13 +2,13 @@
 
 **Chủ thư mục:** D
 
-Prompt đặt ở `prompts/`. API key đọc từ `.env`.
+Prompt đặt ở `prompts/`. Luồng chính của giao diện là gọi Gemini trực tiếp cho comment user đã submit bằng nút **Phân tích thêm bằng LLM zero-shot**. API key ưu tiên `GEMINI_API_KEY`; `LLM_API_KEY` được hỗ trợ làm fallback.
 
 - **Thiết kế và thử prompt:** chỉ dùng tập phát triển, không tạo số liệu báo cáo.
 - **Chấm cuối:** chạy một lần trên `data/splits/llm_subset_ids.txt` (300 id từ test). Output: `pred_llm_<kiểu prompt>_test.csv`.
 - **Không chỉnh prompt dựa trên kết quả test.**
 
-Leader sinh 2 file id bằng `scripts/make_llm_subset.py` sau khi A có dữ liệu gold.
+Leader sinh 2 file id bằng `scripts/make_llm_subset.py` sau khi A có dữ liệu gold. Đây là luồng offline tùy chọn để đánh giá, không phải luồng giao diện.
 
 ## File
 

@@ -34,7 +34,7 @@ Các cấu hình được chọn ở tập phát triển không tạo số liệ
 
 ## Cấu hình đã chốt
 
-Word n-gram (1,2), `min_df=2`, `sublinear_tf`, Logistic Regression `C=1`, `class_weight=balanced`, text gốc.
+Baseline mặc định: word n-gram (1,2), `min_df=2`, `sublinear_tf`, Logistic Regression `C=1`, `class_weight=balanced`, text gốc.
 
 **Cấu hình đã chốt là `combo_prep`**: word (1,3), giữ token 1 ký tự, tiền xử lý chung, LR `C=10`. Metric chính thức phải đọc từ `results/summary.csv` với `gold_test.csv` và `pred_tfidf_test.csv`; không copy metric của tập phát triển vào báo cáo.
 

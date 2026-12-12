@@ -67,16 +67,16 @@ Output: {Hiệu năng: tích cực, Pin: tích cực, Camera: tiêu cực, Giá:
 | **A** | Dữ liệu & Rule-based | Tải UIT-ViSFD, chuyển nhãn JSON sang format chung | `gold_train/val/test.csv` |
 | | | EDA: phân bố khía cạnh, phân bố nhãn, độ dài review, mất cân bằng nhãn | Notebook EDA + biểu đồ |
 | | | Tiền xử lý: chuẩn hóa teencode/viết tắt và xử lý dấu (thống nhất với C) | Module tiền xử lý + dữ liệu sạch |
-| | | Xây dựng baseline rule-based: từ điển từ khóa khía cạnh + sentiment lexicon + xử lý phủ định đơn giản | `pred_rule.csv` + code |
-| **B** | ML cổ điển & Insight | Xây dựng baseline TF-IDF + Logistic Regression/SVM, mỗi khía cạnh một classifier | `pred_tfidf.csv` + code |
+| | | Xây dựng baseline rule-based: từ điển từ khóa khía cạnh + sentiment lexicon + xử lý phủ định đơn giản | `pred_rule_test.csv` + code |
+| **B** | ML cổ điển & Insight | Xây dựng baseline TF-IDF + Logistic Regression/SVM, mỗi khía cạnh một classifier | `pred_tfidf_test.csv` + code |
 | | | Thử một vài cấu hình (n-gram, có/không tiền xử lý) và ghi lại kết quả | Bảng thử nghiệm |
 | | | Phân tích insight: khía cạnh nào kéo số sao xuống, review điểm cao nhưng vẫn có phàn nàn | Notebook insight + biểu đồ |
 | **C** | BamiBERT | Dựng pipeline fine-tune BamiBERT (multi-task cho từng khía cạnh) | Code training |
 | | | Huấn luyện và tuning trên tập validation, lưu checkpoint | Model tốt nhất |
-| | | Chạy dự đoán trên tập test | `pred_bamibert_<model>.csv` |
+| | | Chạy dự đoán trên tập test | `pred_bamibert_<model>_test.csv` |
 | | | Ghi lại cấu hình, thời gian train, độ trễ khi dự đoán | Bảng cấu hình + thông số |
 | **D** | LLM & Demo | Thiết kế prompt zero-shot/few-shot cho bài toán ABSA | Bộ prompt |
-| | | Chạy LLM trên 200–300 mẫu test, chuyển câu trả lời về format chung | `pred_llm.csv` |
+| | | Chạy LLM trên 200–300 mẫu test, chuyển câu trả lời về format chung | `pred_llm_<kiểu>_test.csv` (offline, tùy chọn) |
 | | | Đo độ trễ và ước tính chi phí của LLM so với BamiBERT | Bảng so sánh chi phí |
 | | | Xây API (FastAPI) và giao diện demo (Streamlit/Gradio) với model tốt nhất | API + demo chạy được |
 | **Cả nhóm** | Việc chung | Error analysis: mỗi người phân tích 10–15 mẫu sai ngẫu nhiên theo khía cạnh được chia, ghi vào sheet chung | Sheet error analysis |

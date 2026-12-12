@@ -351,7 +351,7 @@ def llm_status(provider: str = "gemini") -> tuple[bool, str]:
         sdk = {"gemini": "google-genai"}.get(provider, provider)
         return False, f"chưa cài SDK, chạy `python -m pip install {sdk}`"
     if not (os.environ.get(_KEY_ENV[provider]) or os.environ.get("LLM_API_KEY")):
-        return False, f"chưa có API key, điền `LLM_API_KEY=...` (hoặc `{_KEY_ENV[provider]}`) vào `.env`"
+        return False, f"chưa có API key, điền `{_KEY_ENV[provider]}=...` (hoặc `LLM_API_KEY=...`) vào `.env`"
     return True, f"{provider}/{DEFAULT_MODELS[provider]}"
 
 

@@ -89,14 +89,30 @@ def load_models():
     return berts, bert_errors, tfidf, tfidf_error
 
 
-def show_status(bert_errors: dict[str, str], tfidf, tfidf_error: str | None) -> None:
+def show_status(
+    berts: dict[str, object],
+    bert_errors: dict[str, str],
+    tfidf,
+    tfidf_error: str | None,
+) -> None:
     with st.expander("Trạng thái model", expanded=False):
         rows = []
         for model in BAMIBERT_MODELS:
+            predictor = berts.get(model)
+            if predictor is not None:
+                source = (
+                    "checkpoint local"
+                    if Path(str(predictor.source)).is_file()
+                    else "Hugging Face Hub"
+                )
+                status = "sẵn sàng"
+            else:
+                source = "chưa sẵn sàng"
+                status = bert_errors.get(model, "chưa nạp")
             rows.append({
                 "Model": BAMIBERT_LABEL[model],
-                "Nguồn": "checkpoint local" if model not in bert_errors else "chưa sẵn sàng",
-                "Trạng thái": "sẵn sàng" if model not in bert_errors else bert_errors[model],
+                "Nguồn": source,
+                "Trạng thái": status,
             })
         rows.append({
             "Model": "TF-IDF",
@@ -148,7 +164,7 @@ def main() -> None:
     except Exception as exc:  # noqa: BLE001
         st.error(f"Không thể nạp model: {type(exc).__name__}: {exc}")
         berts, bert_errors, tfidf, tfidf_error = {}, {m: str(exc) for m in BAMIBERT_MODELS}, None, str(exc)
-    show_status(bert_errors, tfidf, tfidf_error)
+    show_status(berts, bert_errors, tfidf, tfidf_error)
 
     with st.form("analysis_form"):
         text = st.text_area(
